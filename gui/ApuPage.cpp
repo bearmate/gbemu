@@ -9,8 +9,10 @@ using namespace Windows::UI::Xaml;
 
 namespace winrt::gbemu::implementation
 {
-    ApuPage::ApuPage()
-    {
-        InitializeComponent();
-    }
+
+ApuPage::ApuPage()
+{
+    InitializeComponent();
 }
+
+} // namespace winrt::gbemu::implementation

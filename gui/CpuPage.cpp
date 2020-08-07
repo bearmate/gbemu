@@ -11,13 +11,15 @@ using namespace Windows::UI::Xaml;
 
 namespace winrt::gbemu::implementation
 {
-    CpuPage::CpuPage()
-    {
-        InitializeComponent();
-    }
 
-    gbemu::DebuggerViewModel CpuPage::ViewModel()
-    {
-        return Application::Current().as<gbemu::implementation::App>()->DebuggerViewModel;
-    }
+CpuPage::CpuPage()
+{
+    InitializeComponent();
 }
+
+gbemu::DebuggerViewModel CpuPage::ViewModel()
+{
+    return Application::Current().as<gbemu::implementation::App>()->DebuggerViewModel;
+}
+
+} // namespace winrt::gbemu::implementation

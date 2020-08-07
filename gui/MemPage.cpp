@@ -9,9 +9,10 @@ using namespace Windows::UI::Xaml;
 
 namespace winrt::gbemu::implementation
 {
-    MemPage::MemPage()
-    {
-        InitializeComponent();
-    }
 
+MemPage::MemPage()
+{
+    InitializeComponent();
 }
+
+} // namespace winrt::gbemu::implementation

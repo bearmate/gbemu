@@ -9,9 +9,10 @@ using namespace Windows::UI::Xaml;
 
 namespace winrt::gbemu::implementation
 {
-    GpuPage::GpuPage()
-    {
-        InitializeComponent();
-    }
 
+GpuPage::GpuPage()
+{
+    InitializeComponent();
 }
+
+} // namespace winrt::gbemu::implementation

@@ -9,8 +9,10 @@ using namespace Windows::UI::Xaml;
 
 namespace winrt::gbemu::implementation
 {
-    CartridgePage::CartridgePage()
-    {
-        InitializeComponent();
-    }
+
+CartridgePage::CartridgePage()
+{
+    InitializeComponent();
 }
+
+} // namespace winrt::gbemu::implementation
