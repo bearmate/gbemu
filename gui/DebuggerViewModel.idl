@@ -1,0 +1,10 @@
+// DebuggerViewModel.idl
+import "Register.idl";
+
+namespace gbemu
+{
+    runtimeclass DebuggerViewModel
+    {
+        Windows.Foundation.Collections.IObservableVector<Register> CpuRegisters { get; };
+    }
+}

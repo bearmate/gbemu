@@ -1,0 +1,9 @@
+*.bin
+*.pfx
+.vs
+core/target
+gui/Assets
+gui/Debug
+gui/Release
+gui/Generated Files
+gui/packages

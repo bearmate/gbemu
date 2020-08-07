@@ -1,0 +1,12 @@
+import "DebuggerViewModel.idl";
+
+namespace gbemu
+{
+    [default_interface]
+    runtimeclass DebugPage : Windows.UI.Xaml.Controls.Page
+    {
+        DebugPage();
+
+        DebuggerViewModel ViewModel { get; };
+    }
+}

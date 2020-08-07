@@ -1,0 +1,8 @@
+namespace gbemu
+{
+    [default_interface]
+    runtimeclass CartridgePage : Windows.UI.Xaml.Controls.Page
+    {
+        CartridgePage();
+    }
+}

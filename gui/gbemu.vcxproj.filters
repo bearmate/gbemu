@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ApplicationDefinition Include="App.xaml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Page Include="MainPage.xaml" />
+    <Page Include="DebugPage.xaml" />
+    <Page Include="ApuPage.xaml">
+      <Filter>Debugger Pages</Filter>
+    </Page>
+    <Page Include="CartridgePage.xaml">
+      <Filter>Debugger Pages</Filter>
+    </Page>
+    <Page Include="CpuPage.xaml">
+      <Filter>Debugger Pages</Filter>
+    </Page>
+    <Page Include="GpuPage.xaml">
+      <Filter>Debugger Pages</Filter>
+    </Page>
+    <Page Include="MemPage.xaml">
+      <Filter>Debugger Pages</Filter>
+    </Page>
+  </ItemGroup>
+  <ItemGroup>
+    <Midl Include="App.idl" />
+    <Midl Include="MainPage.idl" />
+    <Midl Include="Register.idl">
+      <Filter>View Model</Filter>
+    </Midl>
+    <Midl Include="DebuggerViewModel.idl">
+      <Filter>View Model</Filter>
+    </Midl>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="pch.cpp" />
+    <ClCompile Include="App.cpp" />
+    <ClCompile Include="MainPage.cpp" />
+    <ClCompile Include="$(GeneratedFilesDir)module.g.cpp" />
+    <ClCompile Include="Register.cpp">
+      <Filter>View Model</Filter>
+    </ClCompile>
+    <ClCompile Include="DebuggerViewModel.cpp">
+      <Filter>View Model</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="pch.h" />
+    <ClInclude Include="Register.h">
+      <Filter>View Model</Filter>
+    </ClInclude>
+    <ClInclude Include="DebuggerViewModel.h">
+      <Filter>View Model</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="Assets\Wide310x150Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\StoreLogo.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square150x150Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square44x44Logo.targetsize-24_altform-unplated.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\Square44x44Logo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\SplashScreen.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+    <Image Include="Assets\LockScreenLogo.scale-200.png">
+      <Filter>Assets</Filter>
+    </Image>
+  </ItemGroup>
+  <ItemGroup>
+    <AppxManifest Include="Package.appxmanifest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Assets">
+      <UniqueIdentifier>{e48dc53e-40b1-40cb-970a-f89935452892}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Debugger Pages">
+      <UniqueIdentifier>{b6837a9d-27bd-42c3-a37e-a231054ab643}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="View Model">
+      <UniqueIdentifier>{b55d167f-c4ba-4bd6-82e4-ada7419d86d4}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="PropertySheet.props" />
+    <None Include="packages.config" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="readme.txt" />
+  </ItemGroup>
+</Project>
