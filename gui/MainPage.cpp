@@ -2,6 +2,8 @@
 #include "MainPage.h"
 #include "MainPage.g.cpp"
 
+#include <windows.ui.xaml.media.dxinterop.h>
+
 #include "DebugPage.h"
 
 using namespace winrt;
@@ -13,6 +15,11 @@ namespace winrt::gbemu::implementation
     MainPage::MainPage()
     {
         InitializeComponent();
+        InitializeSwapChainPanel();
+    }
+
+    void MainPage::InitializeSwapChainPanel() {
+        // TODO
     }
 
     void MainPage::BtOpenFile_Click(IInspectable const&, RoutedEventArgs const&) {
@@ -20,12 +27,13 @@ namespace winrt::gbemu::implementation
     }
 
     void MainPage::BtDebug_Click(IInspectable const&, RoutedEventArgs const&) {
-        if (!mainSplit().IsPaneOpen()) {
-            sidePanel().Navigate(xaml_typename<gbemu::DebugPage>());
-            mainSplit().IsPaneOpen(true);
+        if (!MainSplit().IsPaneOpen()) {
+            DebugSidePanel().Navigate(xaml_typename<gbemu::DebugPage>());
+            MainSplit().IsPaneOpen(true);
         }
-        else
-            mainSplit().IsPaneOpen(false);
+        else {
+            MainSplit().IsPaneOpen(false);
+        }
     }
 
     void MainPage::BtSettings_Click(IInspectable const&, RoutedEventArgs const&) {
@@ -33,4 +41,3 @@ namespace winrt::gbemu::implementation
     }
 
 }
-

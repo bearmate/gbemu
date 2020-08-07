@@ -32,12 +32,14 @@
 
         </Grid>
 
-        <SplitView Grid.Row="1" Grid.Column="0" x:Name="mainSplit" PaneBackground="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}" PanePlacement="Right" DisplayMode="Inline" OpenPaneLength="400">
+        <SplitView Grid.Row="1" Grid.Column="0" x:Name="MainSplit" PaneBackground="{ThemeResource SystemControlBackgroundChromeMediumLowBrush}" PanePlacement="Right" DisplayMode="Inline" OpenPaneLength="400">
             <SplitView.Pane>
-                <Frame x:Name="sidePanel"/>
+                <Frame x:Name="DebugSidePanel"/>
             </SplitView.Pane>
 
-            <Frame x:Name="mainPanel"/>
+            <SwapChainPanel x:Name="GbSwapChainPanel">
+            </SwapChainPanel>
+
         </SplitView>
     </Grid>
 

@@ -6,11 +6,15 @@ namespace winrt::gbemu::implementation
 {
     struct MainPage : MainPageT<MainPage>
     {
+    public:
         MainPage();
 
         void BtOpenFile_Click(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e);
         void BtDebug_Click(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e);
         void BtSettings_Click(winrt::Windows::Foundation::IInspectable const& sender, winrt::Windows::UI::Xaml::RoutedEventArgs const& e);
+
+    private:
+        void InitializeSwapChainPanel();
     };
 }
 

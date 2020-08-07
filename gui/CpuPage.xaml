@@ -5,17 +5,36 @@
     xmlns:local="using:gbemu"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:muxc="using:Microsoft.UI.Xaml.Controls"
     mc:Ignorable="d">
 
-    <ListBox ItemsSource="{x:Bind ViewModel.CpuRegisters}">
-        <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="local:Register">
-                <StackPanel>
-                    <TextBlock Grid.Column="0" Text="{x:Bind Name, Mode=OneWay}"/>
-                    <TextBlock Grid.Column="1" Text="{x:Bind Value, Mode=OneWay}"/>
-                </StackPanel>
-            </DataTemplate>
-        </ItemsControl.ItemTemplate>
-    </ListBox>
+    <Page.Resources>
+        <muxc:UniformGridLayout x:Name="UniformGridLayout" MaximumRowsOrColumns="4" MinRowSpacing="12" MinColumnSpacing="12"/>
+        <muxc:StackLayout x:Name="VerticalStackLayout"/>
+
+        <DataTemplate x:Key="ItemTemplate" x:DataType="local:Register">
+            <StackPanel>
+                <TextBlock Grid.Column="0" Text="{x:Bind Name, Mode=OneWay}"/>
+                <TextBlock Grid.Column="1" Text="{x:Bind Value, Mode=OneWay}"/>
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AsmLineTemplate" x:DataType="x:String">
+            <TextBlock Text="{x:Bind}"/>
+        </DataTemplate>
+    </Page.Resources>
+
+    <ScrollViewer IsVerticalScrollChainingEnabled="False" Padding="20,20,10,10">
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.CpuRegisters}"
+                            Layout="{StaticResource UniformGridLayout}"
+                            ItemTemplate="{StaticResource ItemTemplate}"/>
+    </ScrollViewer>
+
+    <!---
+    <ScrollViewer IsVerticalScrollChainingEnabled="False">
+        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.AsmLines}"
+                            Layout="{StaticResource VerticalStackLayout}"
+                            ItemTemplate="{StaticResource AsmLineTemplate}"/>
+    </ScrollViewer>
+    -->
 
 </Page>

@@ -6,5 +6,6 @@ namespace gbemu
     runtimeclass DebuggerViewModel
     {
         Windows.Foundation.Collections.IObservableVector<Register> CpuRegisters { get; };
+        //Windows.Foundation.Collections.IObservableCollection<String> AsmLines { get; };
     }
 }
