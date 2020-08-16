@@ -6,7 +6,5 @@ namespace gbemu
     runtimeclass DebugPage : Windows.UI.Xaml.Controls.Page
     {
         DebugPage();
-
-        DebuggerViewModel ViewModel { get; };
     }
 }

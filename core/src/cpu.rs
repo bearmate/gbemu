@@ -12,7 +12,7 @@ use instructions::InstructionArgument;
 use instructions::{Flag, Register16, Register8};
 
 pub struct Cpu {
-    registers: Registers,
+    pub registers: Registers,
     pub memory: MemoryBus,
     interrupts_enabled: bool,
     halted: bool,

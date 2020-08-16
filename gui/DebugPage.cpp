@@ -6,6 +6,8 @@
 
 #include "DebuggerViewModel.h"
 
+#include "App.h"
+
 using namespace winrt;
 using namespace Microsoft::UI::Xaml;
 
@@ -14,13 +16,7 @@ namespace winrt::gbemu::implementation
 
 DebugPage::DebugPage()
 {
-    m_ViewModel = winrt::make<gbemu::implementation::DebuggerViewModel>();
     InitializeComponent();
-}
-
-gbemu::DebuggerViewModel DebugPage::ViewModel()
-{
-    return m_ViewModel;
 }
 
 void DebugPage::DebugNavigation_SelectionChanged(Controls::NavigationView const &,
@@ -32,8 +28,8 @@ void DebugPage::DebugNavigation_SelectionChanged(Controls::NavigationView const 
         auto tag = unbox_value<hstring>(selected.Tag());
         if (tag == L"CpuPage")
         {
+            UpdateDebugInformation();
             DebugDetailsPage().Navigate(xaml_typename<gbemu::CpuPage>());
-            // DebugDetailsPage().Content().as<gbemu::CpuPage>().ViewModel(ViewModel());
         }
         else if (tag == L"GpuPage")
             DebugDetailsPage().Navigate(xaml_typename<gbemu::GpuPage>());
@@ -46,6 +42,14 @@ void DebugPage::DebugNavigation_SelectionChanged(Controls::NavigationView const 
         else
             throw hresult_invalid_argument(L"Debug details page does not exist");
     }
+}
+
+void DebugPage::UpdateDebugInformation()
+{
+    auto app = winrt::Windows::UI::Xaml::Application::Current().as<gbemu::implementation::App>();
+
+    auto viewModel = app->DebuggerViewModel.as<DebuggerViewModel>();
+    viewModel->UpdateCpuRegisters(app->Emulator);
 }
 
 } // namespace winrt::gbemu::implementation

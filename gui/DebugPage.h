@@ -10,14 +10,12 @@ struct DebugPage : DebugPageT<DebugPage>
   public:
     DebugPage();
 
-    gbemu::DebuggerViewModel ViewModel();
-
     void DebugNavigation_SelectionChanged(
         winrt::Microsoft::UI::Xaml::Controls::NavigationView const &sender,
         winrt::Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const &args);
 
   private:
-    gbemu::DebuggerViewModel m_ViewModel{nullptr};
+    void UpdateDebugInformation();
 };
 
 } // namespace winrt::gbemu::implementation

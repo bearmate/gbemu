@@ -9,11 +9,11 @@
     mc:Ignorable="d">
 
     <Page.Resources>
-        <muxc:UniformGridLayout x:Name="UniformGridLayout" MaximumRowsOrColumns="4" MinRowSpacing="12" MinColumnSpacing="12"/>
+        <muxc:UniformGridLayout x:Name="UniformGridLayout" MaximumRowsOrColumns="5" MinRowSpacing="12" MinColumnSpacing="12"/>
         <muxc:StackLayout x:Name="VerticalStackLayout"/>
 
         <DataTemplate x:Key="ItemTemplate" x:DataType="local:Register">
-            <StackPanel>
+            <StackPanel Width="50">
                 <TextBlock Grid.Column="0" Text="{x:Bind Name, Mode=OneWay}"/>
                 <TextBlock Grid.Column="1" Text="{x:Bind Value, Mode=OneWay}"/>
             </StackPanel>

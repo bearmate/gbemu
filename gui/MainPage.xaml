@@ -37,8 +37,7 @@
                 <Frame x:Name="DebugSidePanel"/>
             </SplitView.Pane>
 
-            <SwapChainPanel x:Name="GbSwapChainPanel">
-            </SwapChainPanel>
+            <SwapChainPanel x:Name="GbSwapChainPanel" />
 
         </SplitView>
     </Grid>

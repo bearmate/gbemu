@@ -4,6 +4,8 @@
 core/target
 gui/Assets
 gui/Debug
+gui/x64/Debug
 gui/Release
+gui/x64/Release
 gui/Generated Files
 gui/packages

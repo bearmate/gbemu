@@ -1,42 +1,98 @@
-pub mod apu;
-mod cartridge;
-mod clock;
-pub mod cpu;
-mod interrupt;
-mod memory;
-mod mmu;
-pub mod ppu;
+//mod apu;
+//mod cartridge;
+//mod clock;
+//mod cpu;
+mod emulator;
+//mod interrupt;
+//mod memory;
+//mod mmu;
+//mod ppu;
 
-use apu::Apu;
-use cartridge::Cartridge;
-use clock::Clock;
-use cpu::Cpu;
-use memory::WRam;
-use ppu::Ppu;
+pub use emulator::Emulator;
 
-pub use mmu::MemoryBus;
-
-pub struct GameBoy {
-    pub cpu: Cpu,
-    pub ppu: Ppu,
-    pub apu: Apu,
-    pub cartridge: Option<Cartridge>,
-    wram: WRam,
-    clock: Clock,
+macro_rules! try_catch {
+    ($f:expr) => {
+        match std::panic::catch_unwind($f) {
+            Ok(result) => match result {
+                Ok(_) => crate::Error::OK,
+                Err(e) => e,
+            },
+            Err(_) => crate::Error::UNKNOWN,
+        }
+    };
 }
 
-impl GameBoy {
-    pub fn tick(&mut self) {
-        let bus = self.memory_bus();
-        self.cpu.step(bus);
+unsafe fn check_ref<'a, T>(reference: *mut T) -> Result<&'a mut T> {
+    if reference.is_null() {
+        Err(Error::BAD_PARAM)
+    } else {
+        Ok(&mut *reference)
     }
+}
 
-    pub fn memory_bus(&mut self) -> MemoryBus {
-        MemoryBus {
-            seek_pos: 0,
-            cartridge: &mut self.cartridge,
-            ppu: &mut self.ppu,
-            wram: &mut self.wram,
-        }
-    }
+#[repr(C)]
+#[allow(non_camel_case_types)]
+pub enum Error {
+    OK,
+    UNKNOWN,
+    BAD_PARAM,
+}
+
+type Result<T> = std::result::Result<T, Error>;
+
+#[repr(C)]
+pub struct CpuContext {
+    pub a: u8,
+    pub b: u8,
+    pub c: u8,
+    pub d: u8,
+    pub e: u8,
+    pub f: u8,
+    pub h: u8,
+    pub l: u8,
+    pub pc: u16,
+    pub sp: u16,
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_CreateEmulator(emulator: *mut *mut Emulator) -> Error {
+    try_catch!(|| Emulator::create(check_ref(emulator)?))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_DestroyEmulator(emulator: *mut Emulator) -> Error {
+    try_catch!(|| Emulator::destroy(emulator))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_StepEmulatorFrame(emulator: *mut Emulator) -> Error {
+    try_catch!(|| check_ref(emulator)?.step_frame())
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_StepEmulatorInstruction(
+    emulator: *mut Emulator,
+    frame_finished: *mut u8,
+) -> Error {
+    try_catch!(|| {
+        check_ref(emulator)?
+            .step_instruction()
+            .map(|b| *frame_finished = b as u8)
+    })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_GetFrameBuffer(
+    emulator: *mut Emulator,
+    frame_buffer: *mut *const u8,
+) -> Error {
+    try_catch!(|| { check_ref(emulator)?.get_frame_buffer(check_ref(frame_buffer)?) })
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_GetCpuContext(
+    emulator: *mut Emulator,
+    context: *mut CpuContext,
+) -> Error {
+    try_catch!(|| check_ref(emulator)?.get_cpu_context(check_ref(context)?))
 }

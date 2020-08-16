@@ -22,6 +22,7 @@ using namespace gbemu::implementation;
 App::App()
 {
     DebuggerViewModel = winrt::make<gbemu::implementation::DebuggerViewModel>();
+    Emulator.Create();
 
     InitializeComponent();
     Suspending({ this, &App::OnSuspending });
