@@ -48,8 +48,8 @@ impl Io {
             IO_INTERRUPT_START..=IO_INTERRUPT_END => self.interrupt.read_byte(address),
             IO_AUDIO_START..=IO_AUDIO_END => self.audio.read_byte(address),
             IO_VIDEO_START..=IO_VIDEO_END => self.video.read_byte(address),
-            _ => 0,
             AFTER_IO..=0xFFFF => std::hint::unreachable_unchecked(),
+            _ => 0,
         }
     }
     pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
@@ -61,8 +61,8 @@ impl Io {
             IO_INTERRUPT_START..=IO_INTERRUPT_END => self.interrupt.write_byte(address, byte),
             IO_AUDIO_START..=IO_AUDIO_END => self.audio.write_byte(address, byte),
             IO_VIDEO_START..=IO_VIDEO_END => self.video.write_byte(address, byte),
-            _ => (),
             AFTER_IO..=0xFFFF => std::hint::unreachable_unchecked(),
+            _ => (),
         }
     }
 }

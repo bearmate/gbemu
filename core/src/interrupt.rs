@@ -2,10 +2,6 @@
 pub struct InterruptRegister;
 
 impl InterruptRegister {
-    pub fn new() -> InterruptRegister {
-        InterruptRegister
-    }
-
     pub unsafe fn read_byte(&self, address: u16) -> u8 {
         todo!()
     }

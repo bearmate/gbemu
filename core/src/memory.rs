@@ -65,7 +65,7 @@ impl WorkRam {
     pub unsafe fn read_byte(&self, address: u16) -> u8 {
         match address {
             WRAM_0_START..=WRAM_0_END => self.read_bank_0((address - WRAM_0_START) as usize),
-            WRAM_N_START..=WRAM_N_END => self.read_bank_N((address - WRAM_N_START) as usize),
+            WRAM_N_START..=WRAM_N_END => self.read_bank_n((address - WRAM_N_START) as usize),
             ECHO_RAM_START..=ECHO_RAM_END => self.read_byte(address - ECHO_RAM_OFFSET),
             _ => std::hint::unreachable_unchecked()
         }
@@ -73,7 +73,7 @@ impl WorkRam {
     pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
         match address {
             WRAM_0_START..=WRAM_0_END => self.write_bank_0((address - WRAM_0_START) as usize, byte),
-            WRAM_N_START..=WRAM_N_END => self.write_bank_N((address - WRAM_N_START) as usize, byte),
+            WRAM_N_START..=WRAM_N_END => self.write_bank_n((address - WRAM_N_START) as usize, byte),
             ECHO_RAM_START..=ECHO_RAM_END => self.write_byte(address - ECHO_RAM_OFFSET, byte),
             _ => std::hint::unreachable_unchecked()
         }
@@ -82,13 +82,13 @@ impl WorkRam {
     unsafe fn read_bank_0(&self, at: usize) -> u8 {
         *self.bank0.get_unchecked(at)
     }
-    unsafe fn read_bank_N(&self, at: usize) -> u8 {
+    unsafe fn read_bank_n(&self, at: usize) -> u8 {
         *self.bank1.get_unchecked(at)
     }
     unsafe fn write_bank_0(&mut self, at: usize, byte: u8) {
         *self.bank0.get_unchecked_mut(at) = byte;
     }
-    unsafe fn write_bank_N(&mut self, at: usize, byte: u8) {
+    unsafe fn write_bank_n(&mut self, at: usize, byte: u8) {
         *self.bank1.get_unchecked_mut(at) = byte;
     }
 }

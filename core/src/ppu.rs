@@ -6,8 +6,8 @@ use rand::prelude::*;
 use crate::FRAME_BUFFER_SIZE;
 
 const VRAM_TILE_DATA_START: u16 = 0x8000;
-const VRAM_TIlE_DATA_END: u16 = 0x97FF;
-const VRAM_TILE_DATA_SIZE: usize = (VRAM_TIlE_DATA_END - VRAM_TILE_DATA_START + 1) as usize;
+const VRAM_TILE_DATA_END: u16 = 0x97FF;
+const VRAM_TILE_DATA_SIZE: usize = (VRAM_TILE_DATA_END - VRAM_TILE_DATA_START + 1) as usize;
 
 const VRAM_BG_MAP_0_START: u16 = 0x9800;
 const VRAM_BG_MAP_0_END: u16 = 0x9BFF;
@@ -72,7 +72,7 @@ impl Default for VideoRam {
 impl VideoRam {
     pub unsafe fn read_byte(&self, address: u16) -> u8 {
         match address {
-            VRAM_TILE_DATA_START..=VRAM_TIlE_DATA_END => {
+            VRAM_TILE_DATA_START..=VRAM_TILE_DATA_END => {
                 self.read_tile_data((address - VRAM_TILE_DATA_START) as usize)
             }
             VRAM_BG_MAP_0_START..=VRAM_BG_MAP_0_END => {
@@ -86,7 +86,7 @@ impl VideoRam {
     }
     pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
         match address {
-            VRAM_TILE_DATA_START..=VRAM_TIlE_DATA_END => {
+            VRAM_TILE_DATA_START..=VRAM_TILE_DATA_END => {
                 self.write_tile_data((address - VRAM_TILE_DATA_START) as usize, byte)
             }
             VRAM_BG_MAP_0_START..=VRAM_BG_MAP_0_END => {
@@ -156,7 +156,6 @@ impl ObjectAttributeMemory {
 pub struct Ppu {
     scanline: usize,
     dots: usize,
-    frame_finished: bool,
     frame_buffer: Box<[u8; FRAME_BUFFER_SIZE]>,
 }
 
