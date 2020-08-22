@@ -1,4 +1,5 @@
 ﻿#pragma once
+
 #include <windows.h>
 #include <unknwn.h>
 #include <restrictederrorinfo.h>
@@ -19,4 +20,5 @@
 #include "winrt/Microsoft.UI.Xaml.Media.h"
 #include "winrt/Microsoft.UI.Xaml.XamlTypeInfo.h"
 #include "winrt/Windows.System.Threading.h"
-
+#include "winrt/Windows.Graphics.Display.h"
+#include "winrt/Windows.UI.Core.h"

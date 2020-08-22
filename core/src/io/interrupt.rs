@@ -1,0 +1,18 @@
+const INTERRUPT_REGISTER_IF: u16 = 0xFF0F;
+
+#[derive(Default)]
+pub struct Registers;
+
+#[derive(Default)]
+pub struct Interrupt {
+    registers: Registers,
+}
+
+impl Interrupt {
+    pub unsafe fn read_byte(&self, _address: u16) -> u8 {
+        todo!("Interrupt handling needed")
+    }
+    pub unsafe fn write_byte(&mut self, _address: u16, _byte: u8) {
+        todo!("Interrupt handling needed")
+    }
+}

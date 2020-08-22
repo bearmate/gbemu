@@ -21,8 +21,9 @@ using namespace gbemu::implementation;
 /// </summary>
 App::App()
 {
-    DebuggerViewModel = winrt::make<gbemu::implementation::DebuggerViewModel>();
-    Emulator.Create();
+    m_viewModel = winrt::make<gbemu::implementation::DebuggerViewModel>();
+    m_scRessources = std::make_shared<DX::SwapChainRessources>();
+    m_gameboy = std::make_shared<gameboy::Gameboy>(m_scRessources);
 
     InitializeComponent();
     Suspending({ this, &App::OnSuspending });
@@ -121,4 +122,14 @@ void App::OnSuspending([[maybe_unused]] IInspectable const& sender, [[maybe_unus
 void App::OnNavigationFailed(IInspectable const&, NavigationFailedEventArgs const& e)
 {
     throw hresult_error(E_FAIL, hstring(L"Failed to load Page ") + e.SourcePageType().Name);
+}
+
+gbemu::DebuggerViewModel App::ViewModel()
+{
+    return m_viewModel;
+}
+
+std::shared_ptr<gameboy::Gameboy> App::Gameboy()
+{
+    return m_gameboy;
 }

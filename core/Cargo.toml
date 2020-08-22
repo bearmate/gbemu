@@ -10,4 +10,5 @@ crate-type = ["rlib", "cdylib"]
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-com = { git = "https://github.com/microsoft/com-rs", rev = "3693ab2", features = ["production"] }
+rand = "0.7"
+static_assertions = "1.1"

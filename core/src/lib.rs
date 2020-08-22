@@ -1,12 +1,14 @@
-//mod apu;
-//mod cartridge;
-//mod clock;
-//mod cpu;
+pub(crate) mod util;
+
+mod apu;
+mod cartridge;
+mod cpu;
 mod emulator;
-//mod interrupt;
-//mod memory;
-//mod mmu;
-//mod ppu;
+mod interrupt;
+mod io;
+mod memory;
+mod mmu;
+mod ppu;
 
 pub use emulator::Emulator;
 
@@ -52,6 +54,20 @@ pub struct CpuContext {
     pub l: u8,
     pub pc: u16,
     pub sp: u16,
+}
+
+pub const FRAME_BUFFER_SIZE: usize = 144 * 160;
+pub const FRAME_BUFFER_PIXEL_OFF: u8 = 0x00;
+pub const FRAME_BUFFER_PIXEL_DARKEST: u8 = 0x01;
+pub const FRAME_BUFFER_PIXEL_DARK: u8 = 0x02;
+pub const FRAME_BUFFER_PIXEL_LIGHT: u8 = 0x03;
+pub const FRAME_BUFFER_PIXEL_LIGHTEST: u8 = 0x04;
+
+#[repr(C)]
+#[derive(PartialEq, Eq)]
+pub enum EmuEvent {
+    None,
+    FrameFinished,
 }
 
 #[no_mangle]

@@ -1,6 +1,7 @@
 use super::instructions::*;
 use super::registers;
 use super::Cpu;
+use crate::mmu::MemoryBus;
 
 macro_rules! unwrap {
     ($value:expr, $invariant:path) => {{
@@ -38,25 +39,34 @@ fn sub_u8_test_c_hc(lhs: u8, rhs: u8) -> (u8, bool, bool) {
     (result, !not_c, !not_hc)
 }
 
-impl Cpu {
+pub struct CpuInstructionExecuter<'a> {
+    cpu: &'a mut Cpu,
+    memory: &'a mut MemoryBus,
+}
+
+impl<'a> CpuInstructionExecuter<'a> {
+    pub fn new(cpu: &'a mut Cpu, bus: &'a mut MemoryBus) -> Self {
+        CpuInstructionExecuter { cpu, memory: bus }
+    }
+
     fn reg8(&mut self, reg: Register8) -> registers::Register8 {
         match reg {
-            Register8::A => self.registers.a(),
-            Register8::B => self.registers.b(),
-            Register8::C => self.registers.c(),
-            Register8::D => self.registers.d(),
-            Register8::E => self.registers.e(),
-            Register8::H => self.registers.h(),
-            Register8::L => self.registers.l(),
+            Register8::A => self.cpu.registers.a(),
+            Register8::B => self.cpu.registers.b(),
+            Register8::C => self.cpu.registers.c(),
+            Register8::D => self.cpu.registers.d(),
+            Register8::E => self.cpu.registers.e(),
+            Register8::H => self.cpu.registers.h(),
+            Register8::L => self.cpu.registers.l(),
         }
     }
     fn reg16(&mut self, reg: Register16) -> registers::Register16 {
         match reg {
-            Register16::AF => self.registers.af(),
-            Register16::BC => self.registers.bc(),
-            Register16::DE => self.registers.de(),
-            Register16::HL => self.registers.hl(),
-            Register16::SP => self.registers.sp(),
+            Register16::AF => self.cpu.registers.af(),
+            Register16::BC => self.cpu.registers.bc(),
+            Register16::DE => self.cpu.registers.de(),
+            Register16::HL => self.cpu.registers.hl(),
+            Register16::SP => self.cpu.registers.sp(),
         }
     }
 
@@ -240,31 +250,31 @@ impl Cpu {
         let arg2 = unwrap!(arg2, InstructionArgument::Immediate8);
 
         let (val, c, hc) = add_u16_test_c_hc(self.reg16(arg1).get(), arg2 as u16);
-        self.registers.hl().set(val);
+        self.cpu.registers.hl().set(val);
 
-        self.registers.flags().set_zero(false);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_carry(c);
-        self.registers.flags().set_half_carry(hc);
+        self.cpu.registers.flags().set_zero(false);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_half_carry(hc);
     }
 
     pub fn push(&mut self, arg: Option<InstructionArgument>) {
         let arg = unwrap!(arg.unwrap(), InstructionArgument::Register16);
 
-        let mut sp = self.registers.sp().get();
+        let mut sp = self.cpu.registers.sp().get();
         sp -= 2;
         let value = self.reg16(arg).get();
         self.memory.write_byte_pair(sp, value);
-        self.registers.sp().set(sp);
+        self.cpu.registers.sp().set(sp);
     }
 
     pub fn pop(&mut self, arg: Option<InstructionArgument>) {
         let arg = unwrap!(arg.unwrap(), InstructionArgument::Register16);
 
-        let mut sp = self.registers.sp().get();
+        let mut sp = self.cpu.registers.sp().get();
         let value = self.memory.read_byte_pair(sp);
         sp += 2;
-        self.registers.sp().set(sp);
+        self.cpu.registers.sp().set(sp);
         self.reg16(arg).set(value);
     }
 
@@ -288,10 +298,10 @@ impl Cpu {
                 let (result, c, hc) = add_u8_test_c_hc(lhs, rhs);
                 self.reg8(dst).set(result);
 
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_carry(c);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_carry(c);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Register16Indirect(src) => {
                 let lhs = self.reg8(dst.clone()).get();
@@ -301,10 +311,10 @@ impl Cpu {
                 let (result, c, hc) = add_u8_test_c_hc(lhs, rhs);
                 self.reg8(dst).set(result);
 
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_carry(c);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_carry(c);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Immediate8(src) => {
                 let lhs = self.reg8(dst.clone()).get();
@@ -313,10 +323,10 @@ impl Cpu {
                 let (result, c, hc) = add_u8_test_c_hc(lhs, rhs);
                 self.reg8(dst).set(result);
 
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_carry(c);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_carry(c);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             _ => unreachable!(),
         }
@@ -330,9 +340,9 @@ impl Cpu {
                 let (result, c, hc) = add_u16_test_c_hc(lhs, rhs);
                 self.reg16(dst).set(result);
 
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_half_carry(hc);
-                self.registers.flags().set_carry(c);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_carry(c);
             }
             InstructionArgument::Immediate8(src) => {
                 let lhs = self.reg16(dst.clone()).get();
@@ -341,10 +351,10 @@ impl Cpu {
                 let (result, c, hc) = add_u16_test_c_hc(lhs, rhs);
                 self.reg16(dst).set(result);
 
-                self.registers.flags().set_zero(false);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_half_carry(hc);
-                self.registers.flags().set_carry(c);
+                self.cpu.registers.flags().set_zero(false);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_carry(c);
             }
             _ => unreachable!(),
         }
@@ -360,22 +370,22 @@ impl Cpu {
 
         let mut c1 = false;
         let mut hc1 = false;
-        if self.registers.flags().carry() {
+        if self.cpu.registers.flags().carry() {
             self.add(Some(dst.clone()), Some(InstructionArgument::Immediate8(1)));
-            c1 = self.registers.flags().carry();
-            hc1 = self.registers.flags().half_carry();
+            c1 = self.cpu.registers.flags().carry();
+            hc1 = self.cpu.registers.flags().half_carry();
         }
 
         self.add(Some(dst), Some(src));
-        let c2 = self.registers.flags().carry();
-        let hc2 = self.registers.flags().half_carry();
+        let c2 = self.cpu.registers.flags().carry();
+        let hc2 = self.cpu.registers.flags().half_carry();
 
-        self.registers.flags().set_carry(c1 || c2);
-        self.registers.flags().set_half_carry(hc1 || hc2);
+        self.cpu.registers.flags().set_carry(c1 || c2);
+        self.cpu.registers.flags().set_half_carry(hc1 || hc2);
     }
 
     pub fn subtract(&mut self, arg1: Option<InstructionArgument>) {
-        let lhs = self.registers.a().get();
+        let lhs = self.cpu.registers.a().get();
         let rhs = arg1.unwrap();
         let rhs = match rhs {
             InstructionArgument::Register8(rhs) => self.reg8(rhs).get(),
@@ -388,11 +398,11 @@ impl Cpu {
         };
 
         let (result, c, hc) = sub_u8_test_c_hc(lhs, rhs);
-        self.registers.a().set(result);
-        self.registers.flags().set_zero(result == 0);
-        self.registers.flags().set_sub(true);
-        self.registers.flags().set_carry(c);
-        self.registers.flags().set_half_carry(hc);
+        self.cpu.registers.a().set(result);
+        self.cpu.registers.flags().set_zero(result == 0);
+        self.cpu.registers.flags().set_sub(true);
+        self.cpu.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_half_carry(hc);
     }
 
     pub fn subtract_carry(
@@ -404,18 +414,18 @@ impl Cpu {
 
         let mut c1 = false;
         let mut hc1 = false;
-        if self.registers.flags().carry() {
+        if self.cpu.registers.flags().carry() {
             self.subtract(Some(InstructionArgument::Immediate8(1)));
-            c1 = self.registers.flags().carry();
-            hc1 = self.registers.flags().half_carry();
+            c1 = self.cpu.registers.flags().carry();
+            hc1 = self.cpu.registers.flags().half_carry();
         }
 
         self.subtract(Some(src));
-        let c2 = self.registers.flags().carry();
-        let hc2 = self.registers.flags().half_carry();
+        let c2 = self.cpu.registers.flags().carry();
+        let hc2 = self.cpu.registers.flags().half_carry();
 
-        self.registers.flags().set_carry(c1 && c2);
-        self.registers.flags().set_half_carry(hc1 && hc2);
+        self.cpu.registers.flags().set_carry(c1 && c2);
+        self.cpu.registers.flags().set_half_carry(hc1 && hc2);
     }
 
     pub fn and(&mut self, arg: Option<InstructionArgument>) {
@@ -439,13 +449,13 @@ impl Cpu {
     }
 
     fn _and(&mut self, arg: u8) {
-        let a = self.registers.a().get();
+        let a = self.cpu.registers.a().get();
         let result = a & arg;
-        self.registers.a().set(result);
-        self.registers.flags().set_zero(result == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(true);
-        self.registers.flags().set_carry(false);
+        self.cpu.registers.a().set(result);
+        self.cpu.registers.flags().set_zero(result == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(true);
+        self.cpu.registers.flags().set_carry(false);
     }
 
     pub fn xor(&mut self, arg: Option<InstructionArgument>) {
@@ -469,13 +479,13 @@ impl Cpu {
     }
 
     fn _xor(&mut self, arg: u8) {
-        let a = self.registers.a().get();
+        let a = self.cpu.registers.a().get();
         let result = a ^ arg;
-        self.registers.a().set(result);
-        self.registers.flags().set_zero(result == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(false);
+        self.cpu.registers.a().set(result);
+        self.cpu.registers.flags().set_zero(result == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(false);
     }
 
     pub fn or(&mut self, arg: Option<InstructionArgument>) {
@@ -499,13 +509,13 @@ impl Cpu {
     }
 
     fn _or(&mut self, arg: u8) {
-        let a = self.registers.a().get();
+        let a = self.cpu.registers.a().get();
         let result = a | arg;
-        self.registers.a().set(result);
-        self.registers.flags().set_zero(result == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(false);
+        self.cpu.registers.a().set(result);
+        self.cpu.registers.flags().set_zero(result == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(false);
     }
 
     pub fn compare(&mut self, arg: Option<InstructionArgument>) {
@@ -529,14 +539,14 @@ impl Cpu {
     }
 
     fn _compare(&mut self, arg: u8) {
-        let a = self.registers.a().get();
+        let a = self.cpu.registers.a().get();
 
         let (result, c, hc) = sub_u8_test_c_hc(a, arg);
 
-        self.registers.flags().set_zero(result == 0);
-        self.registers.flags().set_sub(true);
-        self.registers.flags().set_carry(c);
-        self.registers.flags().set_half_carry(hc);
+        self.cpu.registers.flags().set_zero(result == 0);
+        self.cpu.registers.flags().set_sub(true);
+        self.cpu.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_half_carry(hc);
     }
 
     pub fn increment(&mut self, arg: Option<InstructionArgument>) {
@@ -547,18 +557,18 @@ impl Cpu {
                 let val = self.reg8(reg.clone()).get();
                 let (result, _, hc) = add_u8_test_c_hc(val, 1);
                 self.reg8(reg).set(result);
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg.clone()).get();
                 let val = self.memory.read_byte(address);
                 let (result, _, hc) = add_u8_test_c_hc(val, 1);
                 self.memory.write_byte(address, result);
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(false);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(false);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Register16(reg) => {
                 let val = self.reg16(reg.clone()).get();
@@ -577,18 +587,18 @@ impl Cpu {
                 let val = self.reg8(reg.clone()).get();
                 let (result, _, hc) = sub_u8_test_c_hc(val, 1);
                 self.reg8(reg).set(result);
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(true);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(true);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg.clone()).get();
                 let val = self.memory.read_byte(address);
                 let (result, _, hc) = sub_u8_test_c_hc(val, 1);
                 self.memory.write_byte(address, result);
-                self.registers.flags().set_zero(result == 0);
-                self.registers.flags().set_sub(true);
-                self.registers.flags().set_half_carry(hc);
+                self.cpu.registers.flags().set_zero(result == 0);
+                self.cpu.registers.flags().set_sub(true);
+                self.cpu.registers.flags().set_half_carry(hc);
             }
             InstructionArgument::Register16(reg) => {
                 let val = self.reg16(reg.clone()).get();
@@ -604,35 +614,35 @@ impl Cpu {
     }
 
     pub fn complement(&mut self) {
-        let val = self.registers.a().get();
+        let val = self.cpu.registers.a().get();
         let result = val ^ 0x11;
-        self.registers.a().set(result);
-        self.registers.flags().set_sub(true);
-        self.registers.flags().set_half_carry(true);
+        self.cpu.registers.a().set(result);
+        self.cpu.registers.flags().set_sub(true);
+        self.cpu.registers.flags().set_half_carry(true);
     }
 
     pub fn rotate_left_carry_a(&mut self) {
-        let mut a = self.registers.a().get();
+        let mut a = self.cpu.registers.a().get();
         self._rotate_left(&mut a, false);
-        self.registers.a().set(a);
+        self.cpu.registers.a().set(a);
     }
 
     pub fn rotate_left_a(&mut self) {
-        let mut a = self.registers.a().get();
+        let mut a = self.cpu.registers.a().get();
         self._rotate_left(&mut a, true);
-        self.registers.a().set(a);
+        self.cpu.registers.a().set(a);
     }
 
     pub fn rotate_right_carry_a(&mut self) {
-        let mut a = self.registers.a().get();
+        let mut a = self.cpu.registers.a().get();
         self._rotate_right(&mut a, false);
-        self.registers.a().set(a);
+        self.cpu.registers.a().set(a);
     }
 
     pub fn rotate_right_a(&mut self) {
-        let mut a = self.registers.a().get();
+        let mut a = self.cpu.registers.a().get();
         self._rotate_right(&mut a, true);
-        self.registers.a().set(a);
+        self.cpu.registers.a().set(a);
     }
 
     pub fn rotate_left_carry(&mut self, arg: Option<InstructionArgument>) {
@@ -711,29 +721,29 @@ impl Cpu {
         let c = (*val & 0b_1000_0000) != 0;
         if through_carry {
             *val = (*val & 0b_0111_1111);
-            if (self.registers.flags().carry()) {
+            if (self.cpu.registers.flags().carry()) {
                 *val = (*val | 0b1000_0000);
             }
         }
         *val = val.rotate_left(1);
-        self.registers.flags().set_zero(*val == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_zero(*val == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(c);
     }
     fn _rotate_right(&mut self, val: &mut u8, through_carry: bool) {
         let c = (*val & 0b_0000_0001) != 0;
         if through_carry {
             *val = (*val & 0b_1111_1110);
-            if (self.registers.flags().carry()) {
+            if (self.cpu.registers.flags().carry()) {
                 *val = (*val | 0b0000_0001);
             }
         }
         *val = val.rotate_right(1);
-        self.registers.flags().set_zero(*val == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_zero(*val == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(c);
     }
 
     pub fn shift_left_arithmetic(&mut self, arg: Option<InstructionArgument>) {
@@ -796,20 +806,20 @@ impl Cpu {
     fn _shift_left(&mut self, arg: &mut u8) {
         let c = (*arg & 0b_1000_0000) != 0;
         *arg = *arg << 1;
-        self.registers.flags().set_zero(*arg == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_zero(*arg == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(c);
     }
     fn _shift_right(&mut self, arg: &mut u8, logic: bool) {
         let msb = if logic { 0 } else { *arg & 0b_1000_0000 };
         let c = (*arg & 0b_0000_0001) != 0;
         *arg = *arg >> 1;
         *arg = *arg | msb;
-        self.registers.flags().set_zero(*arg == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(c);
+        self.cpu.registers.flags().set_zero(*arg == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(c);
     }
 
     pub fn swap(&mut self, arg: Option<InstructionArgument>) {
@@ -835,10 +845,10 @@ impl Cpu {
         let lo = *arg & 0x0F;
         let hi = *arg & 0xF0;
         *arg = (lo << 4) | (hi >> 4);
-        self.registers.flags().set_zero(*arg == 0);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(false);
+        self.cpu.registers.flags().set_zero(*arg == 0);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(false);
     }
 
     pub fn test_bit(
@@ -865,9 +875,9 @@ impl Cpu {
 
     fn _test_bit(&mut self, bit: u8, val: u8) {
         let is_set = (val & (1 << bit)) != 0;
-        self.registers.flags().set_zero(!is_set);
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(true);
+        self.cpu.registers.flags().set_zero(!is_set);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(true);
     }
 
     pub fn set_bit(
@@ -927,16 +937,16 @@ impl Cpu {
     }
 
     pub fn complement_carry_flag(&mut self) {
-        let c = self.registers.flags().carry();
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(!c);
+        let c = self.cpu.registers.flags().carry();
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(!c);
     }
 
     pub fn set_carry_flag(&mut self) {
-        self.registers.flags().set_sub(false);
-        self.registers.flags().set_half_carry(false);
-        self.registers.flags().set_carry(true);
+        self.cpu.registers.flags().set_sub(false);
+        self.cpu.registers.flags().set_half_carry(false);
+        self.cpu.registers.flags().set_carry(true);
     }
 
     pub fn nop(&mut self) {}
@@ -950,11 +960,11 @@ impl Cpu {
     }
 
     pub fn disable_interrupts(&mut self) {
-        self.interrupts_enabled = false;
+        self.cpu.interrupts_enabled = false;
     }
 
     pub fn enable_interrupts(&mut self) {
-        self.interrupts_enabled = true;
+        self.cpu.interrupts_enabled = true;
     }
 
     pub fn jump(&mut self, arg1: Option<InstructionArgument>, arg2: Option<InstructionArgument>) {
@@ -978,16 +988,16 @@ impl Cpu {
 
     fn _jump_to_address_if(&mut self, flag: Flag, address: u16) {
         match flag {
-            Flag::C if self.registers.flags().carry() => self._jump_to_address(address),
-            Flag::NC if !self.registers.flags().carry() => self._jump_to_address(address),
-            Flag::Z if self.registers.flags().zero() => self._jump_to_address(address),
-            Flag::NZ if !self.registers.flags().zero() => self._jump_to_address(address),
+            Flag::C if self.cpu.registers.flags().carry() => self._jump_to_address(address),
+            Flag::NC if !self.cpu.registers.flags().carry() => self._jump_to_address(address),
+            Flag::Z if self.cpu.registers.flags().zero() => self._jump_to_address(address),
+            Flag::NZ if !self.cpu.registers.flags().zero() => self._jump_to_address(address),
             _ => (),
         };
     }
 
     fn _jump_to_address(&mut self, address: u16) {
-        self.registers.pc().set(address);
+        self.cpu.registers.pc().set(address);
     }
 
     pub fn jump_relative(
@@ -999,13 +1009,13 @@ impl Cpu {
         match arg {
             InstructionArgument::Immediate8(val) => {
                 let val: i8 = unsafe { std::mem::transmute(val) };
-                let pc = self.registers.pc().get();
+                let pc = self.cpu.registers.pc().get();
                 let val = (pc as i16 + val as i16) as u16;
                 self._jump_to_address(val);
             }
             InstructionArgument::Flag(flag) => {
                 let val = unwrap!(arg2.unwrap(), InstructionArgument::Immediate8);
-                let pc = self.registers.pc().get();
+                let pc = self.cpu.registers.pc().get();
                 let val = (pc as i16 + val as i16) as u16;
                 self._jump_to_address_if(flag, val);
             }
@@ -1018,12 +1028,12 @@ impl Cpu {
 
         match arg1 {
             InstructionArgument::Immediate16(val) => {
-                let next_instruction = self.registers.pc().get() + 2;
+                let next_instruction = self.cpu.registers.pc().get() + 2;
                 self._call(next_instruction, val);
             }
             InstructionArgument::Flag(flag) => {
                 let val = unwrap!(arg2.unwrap(), InstructionArgument::Immediate16);
-                let next_instruction = self.registers.pc().get() + 3;
+                let next_instruction = self.cpu.registers.pc().get() + 3;
                 self._call(next_instruction, val);
             }
             _ => unreachable!(),

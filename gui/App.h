@@ -14,7 +14,13 @@ struct App : AppT<App>
     void OnSuspending(IInspectable const &, Windows::ApplicationModel::SuspendingEventArgs const &);
     void OnNavigationFailed(IInspectable const &, Windows::UI::Xaml::Navigation::NavigationFailedEventArgs const &);
 
-    gbemu::DebuggerViewModel DebuggerViewModel{nullptr};
-    gameboy::Emulator Emulator;
+    gbemu::DebuggerViewModel ViewModel();
+    std::shared_ptr<gameboy::Gameboy> Gameboy();
+
+  private:
+    gbemu::DebuggerViewModel m_viewModel{nullptr};
+
+    std::shared_ptr<DX::SwapChainRessources> m_scRessources{nullptr};
+    std::shared_ptr<gameboy::Gameboy> m_gameboy{nullptr};
 };
 } // namespace winrt::gbemu::implementation

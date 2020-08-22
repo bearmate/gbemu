@@ -1,6 +1,12 @@
 #pragma once
 
+#include "Display.h"
+
+#include <wincodec.h>
+
+#include <chrono>
 #include <cstdint>
+#include <mutex>
 
 namespace gameboy
 {
@@ -38,6 +44,43 @@ struct Emulator
 
   private:
     void *m_pimplPtr{nullptr};
+};
+
+struct Gameboy
+{
+  public:
+    Gameboy(std::shared_ptr<DX::SwapChainRessources> const &scr);
+
+    void SetDisplay(winrt::Windows::UI::Xaml::Controls::SwapChainPanel const &scp);
+
+    void SetSize(winrt::Windows::Foundation::Size const &size);
+    void SetOrientation(winrt::Windows::Graphics::Display::DisplayOrientations const orientation);
+    void SetDpi(float const dpi);
+    void SetCompositionScale(float const scaleX, float const scaleY);
+
+    void TrimRessources();
+    void ValidateRessources();
+
+    void RenderFrame();
+
+    Emulator &GetEmulator();
+
+  private:
+    void UpdateFrameCounter();
+    void UpdateFrameBuffer();
+    void DrawFrame();
+
+    std::chrono::time_point<std::chrono::high_resolution_clock> m_tp{std::chrono::high_resolution_clock::now()};
+    int m_counter{0};
+
+    winrt::Windows::UI::Xaml::Controls::SwapChainPanel m_scp{nullptr};
+
+    winrt::com_ptr<IWICBitmap> m_frame;
+
+    std::shared_ptr<DX::SwapChainRessources> m_scr;
+    std::mutex m_lock;
+
+    Emulator m_emulator;
 };
 
 } // namespace gameboy

@@ -48,8 +48,8 @@ void DebugPage::UpdateDebugInformation()
 {
     auto app = winrt::Windows::UI::Xaml::Application::Current().as<gbemu::implementation::App>();
 
-    auto viewModel = app->DebuggerViewModel.as<DebuggerViewModel>();
-    viewModel->UpdateCpuRegisters(app->Emulator);
+    auto viewModel = app->ViewModel().as<DebuggerViewModel>();
+    viewModel->UpdateCpuRegisters(app->Gameboy()->GetEmulator());
 }
 
 } // namespace winrt::gbemu::implementation

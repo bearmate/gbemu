@@ -4,100 +4,92 @@ mod execute;
 mod instructions;
 mod registers;
 
-use super::memory::MemoryBus;
 use instructions::Instruction;
 use registers::Registers;
 
 use instructions::InstructionArgument;
 use instructions::{Flag, Register16, Register8};
 
+use crate::mmu::MemoryBus;
+
+#[derive(Default)]
 pub struct Cpu {
     pub registers: Registers,
-    pub memory: MemoryBus,
     interrupts_enabled: bool,
     halted: bool,
 }
 
 impl Cpu {
-    pub fn new(memory: MemoryBus) -> Cpu {
-        let registers = Registers::initialize();
-        let interrupts_enabled = true;
-        let halted = false;
-
-        Cpu {
-            registers,
-            memory,
-            interrupts_enabled,
-            halted,
-        }
+    pub fn reset(&mut self) {
+        self.registers.reset();
+        self.interrupts_enabled = false; // TODO: enabled on reset?
+        self.halted = false;
     }
 
-    pub fn step<'a>(&'a mut self, bus: crate::MemoryBus<'a>) {
-        unimplemented!()
+    pub fn step(&mut self, bus: &mut MemoryBus) -> usize {
+        let instruction = instructions::fetch_decode(self, bus).expect("unexpected end of memory");
+        self.execute(bus, instruction) as usize
     }
 
-    pub fn _step(&mut self) -> usize {
-        let instruction = instructions::fetch_decode(self).expect("unexpected end of memory");
-        self.execute(instruction) as usize
-    }
-
-    pub fn fetch(&mut self) -> u8 {
+    pub fn fetch(&mut self, bus: &MemoryBus) -> u8 {
         let pc = self.registers.pc().get();
-        let byte = self.memory.read_byte(pc);
+        let byte = bus.read_byte(pc);
         self.registers.pc().set(pc + 1);
         byte
     }
 
-    pub fn execute(&mut self, instruction: Instruction) -> u8 {
+    pub fn execute(&mut self, bus: &mut MemoryBus, instruction: Instruction) -> u8 {
         use instructions::Mnemonic::*;
 
+        let mut executer = execute::CpuInstructionExecuter::new(self, bus);
+
         match instruction.op {
-            LD => self.load(instruction.arg1, instruction.arg2),
-            LDI => self.load_increment(instruction.arg1, instruction.arg2),
-            LDD => self.load_decrement(instruction.arg1, instruction.arg2),
-            LDHL => self.load_effective_address_hl(instruction.arg1, instruction.arg2),
-            PUSH => self.push(instruction.arg1),
-            POP => self.pop(instruction.arg1),
-            ADD => self.add(instruction.arg1, instruction.arg2),
-            ADC => self.add_carry(instruction.arg1, instruction.arg2),
-            SUB => self.subtract(instruction.arg1),
-            SBC => self.subtract_carry(instruction.arg1, instruction.arg2),
-            AND => self.and(instruction.arg1),
-            XOR => self.xor(instruction.arg1),
-            OR => self.or(instruction.arg1),
-            CP => self.compare(instruction.arg1),
-            INC => self.increment(instruction.arg1),
-            DEC => self.decrement(instruction.arg1),
-            DAA => self.decimal_adjust_a(),
-            CPL => self.complement(),
-            RLCA => self.rotate_left_carry_a(),
-            RLA => self.rotate_left_a(),
-            RRCA => self.rotate_right_carry_a(),
-            RRA => self.rotate_right_a(),
-            RLC => self.rotate_left_carry(instruction.arg1),
-            RL => self.rotate_left(instruction.arg1),
-            RRC => self.rotate_right_carry(instruction.arg1),
-            RR => self.rotate_right(instruction.arg1),
-            SLA => self.shift_left_arithmetic(instruction.arg1),
-            SRA => self.shift_right_arithmetic(instruction.arg1),
-            SRL => self.shift_right_logic(instruction.arg1),
-            SWAP => self.swap(instruction.arg1),
-            BIT => self.test_bit(instruction.arg1, instruction.arg2),
-            SET => self.set_bit(instruction.arg1, instruction.arg2),
-            RES => self.reset_bit(instruction.arg1, instruction.arg2),
-            CCF => self.complement_carry_flag(),
-            SCF => self.set_carry_flag(),
-            NOP => self.nop(),
-            HALT => self.halt(),
-            STOP => self.stop(),
-            DI => self.disable_interrupts(),
-            EI => self.enable_interrupts(),
-            JP => self.jump(instruction.arg1, instruction.arg2),
-            JR => self.jump_relative(instruction.arg1, instruction.arg2),
-            CALL => self.call(instruction.arg1, instruction.arg2),
-            RET => self.return_(instruction.arg1),
-            RETI => self.return_enable_interrupts(),
-            RST => self.restart(instruction.arg1),
+            LD => executer.load(instruction.arg1, instruction.arg2),
+            LDI => executer.load_increment(instruction.arg1, instruction.arg2),
+            LDD => executer.load_decrement(instruction.arg1, instruction.arg2),
+            LDHL => executer.load_effective_address_hl(instruction.arg1, instruction.arg2),
+            PUSH => executer.push(instruction.arg1),
+            POP => executer.pop(instruction.arg1),
+            ADD => executer.add(instruction.arg1, instruction.arg2),
+            ADC => executer.add_carry(instruction.arg1, instruction.arg2),
+            SUB => executer.subtract(instruction.arg1),
+            SBC => executer.subtract_carry(instruction.arg1, instruction.arg2),
+            AND => executer.and(instruction.arg1),
+            XOR => executer.xor(instruction.arg1),
+            OR => executer.or(instruction.arg1),
+            CP => executer.compare(instruction.arg1),
+            INC => executer.increment(instruction.arg1),
+            DEC => executer.decrement(instruction.arg1),
+            DAA => executer.decimal_adjust_a(),
+            CPL => executer.complement(),
+            RLCA => executer.rotate_left_carry_a(),
+            RLA => executer.rotate_left_a(),
+            RRCA => executer.rotate_right_carry_a(),
+            RRA => executer.rotate_right_a(),
+            RLC => executer.rotate_left_carry(instruction.arg1),
+            RL => executer.rotate_left(instruction.arg1),
+            RRC => executer.rotate_right_carry(instruction.arg1),
+            RR => executer.rotate_right(instruction.arg1),
+            SLA => executer.shift_left_arithmetic(instruction.arg1),
+            SRA => executer.shift_right_arithmetic(instruction.arg1),
+            SRL => executer.shift_right_logic(instruction.arg1),
+            SWAP => executer.swap(instruction.arg1),
+            BIT => executer.test_bit(instruction.arg1, instruction.arg2),
+            SET => executer.set_bit(instruction.arg1, instruction.arg2),
+            RES => executer.reset_bit(instruction.arg1, instruction.arg2),
+            CCF => executer.complement_carry_flag(),
+            SCF => executer.set_carry_flag(),
+            NOP => executer.nop(),
+            HALT => executer.halt(),
+            STOP => executer.stop(),
+            DI => executer.disable_interrupts(),
+            EI => executer.enable_interrupts(),
+            JP => executer.jump(instruction.arg1, instruction.arg2),
+            JR => executer.jump_relative(instruction.arg1, instruction.arg2),
+            CALL => executer.call(instruction.arg1, instruction.arg2),
+            RET => executer.return_(instruction.arg1),
+            RETI => executer.return_enable_interrupts(),
+            RST => executer.restart(instruction.arg1),
         }
 
         instruction.cycles

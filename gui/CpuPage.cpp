@@ -19,7 +19,7 @@ CpuPage::CpuPage()
 
 gbemu::DebuggerViewModel CpuPage::ViewModel()
 {
-    return Application::Current().as<gbemu::implementation::App>()->DebuggerViewModel;
+    return Application::Current().as<gbemu::implementation::App>()->ViewModel();
 }
 
 } // namespace winrt::gbemu::implementation

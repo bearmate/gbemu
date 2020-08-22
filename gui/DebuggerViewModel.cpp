@@ -12,6 +12,7 @@ namespace winrt::gbemu::implementation
 
 DebuggerViewModel::DebuggerViewModel()
 {
+    m_fps = winrt::make<gbemu::implementation::FpsCounter>();
     m_cpuRegisters = winrt::single_threaded_observable_vector<gbemu::Register>();
 
     addCpuReg(L"a", L"0x00");
@@ -55,9 +56,19 @@ Windows::Foundation::Collections::IObservableVector<gbemu::Register> DebuggerVie
     return m_cpuRegisters;
 }
 
+gbemu::FpsCounter DebuggerViewModel::Fps()
+{
+    return m_fps;
+}
+
 void DebuggerViewModel::addCpuReg(hstring const &name, hstring const &value)
 {
     m_cpuRegisters.Append(winrt::make<gbemu::implementation::Register>(name, value));
+}
+
+void DebuggerViewModel::SetFps(int const fps)
+{
+    m_fps.Value(fps);
 }
 
 } // namespace winrt::gbemu::implementation

@@ -1,25 +1,23 @@
-//use crate::apu::Apu;
-//use crate::cartridge::Cartridge;
-//use crate::clock::Clock;
-//use crate::cpu::Cpu;
-//use crate::memory::WRam;
-//use crate::mmu::MemoryBus;
-//use crate::ppu::Ppu;
-
-//struct Hardware {
-//    pub cpu: Cpu,
-//    pub ppu: Ppu,
-//    pub apu: Apu,
-//    pub cartridge: Option<Cartridge>,
-//    wram: WRam,
-//    clock: Clock,
-//}
-
+use crate::cpu::Cpu;
+use crate::mmu::MemoryBus;
+use crate::ppu::Ppu;
+use crate::apu::Apu;
 use crate::{Error, Result};
-const FRAMEBUFFER_SIZE: usize = 160 * 144;
 
+
+#[derive(Default)]
+struct Hardware {
+    cpu: Cpu,
+    ppu: Ppu,
+    _apu: Apu,
+
+    bus: MemoryBus,
+}
+
+
+#[derive(Default)]
 pub struct Emulator {
-    dummy_frame_buffer: [u8; FRAMEBUFFER_SIZE],
+    hardware: Hardware,
 }
 
 impl Emulator {
@@ -36,39 +34,41 @@ impl Emulator {
         }
     }
 
-    pub fn get_cpu_context(&self, context: &mut crate::CpuContext) -> Result<()> {
-        context.a = 0xFF;
-        context.b = 0xFF;
-        context.c = 0xFF;
-        context.d = 0xFF;
-        context.e = 0xFF;
-        context.f = 0xFF;
-        context.h = 0xFF;
-        context.l = 0xFF;
-        context.pc = 0xFFFF;
-        context.sp = 0xFFFF;
+    pub fn get_cpu_context(&mut self, context: &mut crate::CpuContext) -> Result<()> {
+        let regs = &mut self.hardware.cpu.registers;
+
+        context.a = regs.a().get();
+        context.b = regs.b().get();
+        context.c = regs.c().get();
+        context.d = regs.d().get();
+        context.e = regs.e().get();
+        context.f = regs.flags().get();
+        context.h = regs.h().get();
+        context.l = regs.l().get();
+        context.pc = regs.pc().get();
+        context.sp = regs.sp().get();
         Ok(())
     }
 
     pub fn step_frame(&mut self) -> Result<()> {
-        while !self.step_instruction()? {}
+        while self.step_instruction()? != crate::EmuEvent::FrameFinished {}
         Ok(())
     }
 
-    pub fn step_instruction(&mut self) -> Result<bool> {
-        todo!()
+    pub fn step_instruction(&mut self) -> Result<crate::EmuEvent> {
+        let hardware = &mut self.hardware;
+        let cpu = &mut hardware.cpu;
+        let ppu = &mut hardware.ppu;
+        let bus = &mut hardware.bus;
+        
+        let cycles = cpu.step(bus);
+        let event = ppu.step(bus, cycles);
+
+        Ok(event)
     }
 
-    pub fn get_frame_buffer(&self, frame_buffer: &mut *const u8) -> Result<()> {
-        *frame_buffer = self.dummy_frame_buffer.as_ptr();
+    pub fn get_frame_buffer(&mut self, frame_buffer: &mut *const u8) -> Result<()> {
+        *frame_buffer = self.hardware.ppu.frame_buffer_ptr();
         Ok(())
-    }
-}
-
-impl Default for Emulator {
-    fn default() -> Self {
-        Emulator {
-            dummy_frame_buffer: [0x01; FRAMEBUFFER_SIZE],
-        }
     }
 }

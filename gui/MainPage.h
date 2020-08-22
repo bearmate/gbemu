@@ -6,6 +6,7 @@
 #include <windows.ui.xaml.media.dxinterop.h>
 
 #include "MainPage.g.h"
+#include "GameBoy.h"
 
 namespace winrt::gbemu::implementation
 {
@@ -15,6 +16,9 @@ struct MainPage : MainPageT<MainPage>
   public:
     MainPage();
 
+    gbemu::DebuggerViewModel ViewModel();
+
+    // TODO: rename
     void BtOpenFile_Click(winrt::Windows::Foundation::IInspectable const &sender,
                           winrt::Windows::UI::Xaml::RoutedEventArgs const &e);
     void BtDebug_Click(winrt::Windows::Foundation::IInspectable const &sender,
@@ -22,20 +26,39 @@ struct MainPage : MainPageT<MainPage>
     void BtSettings_Click(winrt::Windows::Foundation::IInspectable const &sender,
                           winrt::Windows::UI::Xaml::RoutedEventArgs const &e);
 
+    void OnVisibilityChanged(winrt::Windows::UI::Core::CoreWindow const &sender,
+                             winrt::Windows::UI::Core::VisibilityChangedEventArgs const &args);
+    void OnSizeChanged(winrt::Windows::UI::Core::CoreWindow const &sender,
+                       winrt::Windows::UI::Core::WindowSizeChangedEventArgs const &args);
+
+    void OnDpiChanged(winrt::Windows::Graphics::Display::DisplayInformation const &sender,
+                      winrt::Windows::Foundation::IInspectable const &args);
+    void OnOrientationChanged(winrt::Windows::Graphics::Display::DisplayInformation const &sender,
+                              winrt::Windows::Foundation::IInspectable const &args);
+    void OnDisplayContentsInvalidated(winrt::Windows::Graphics::Display::DisplayInformation const &sender,
+                                      winrt::Windows::Foundation::IInspectable const &args);
+
+    void OnCompositionScaleChanged(winrt::Windows::UI::Xaml::Controls::SwapChainPanel const &sender,
+                                   winrt::Windows::Foundation::IInspectable const &args);
+    void OnSwapChainPanelSizeChanged(winrt::Windows::Foundation::IInspectable const &sender,
+                                     winrt::Windows::UI::Xaml::SizeChangedEventArgs const &args);
+    void OnSuspending(winrt::Windows::Foundation::IInspectable const &sender,
+                      winrt::Windows::ApplicationModel::SuspendingEventArgs const &args);
+
   private:
-    void LoadContent();
-    void RenderLoop(winrt::Windows::Foundation::IAsyncAction const &action);
-    void Render();
-    void Draw(unsigned char const *frameBuffer);
+    void StartRenderLoop();
+    void StopRenderLoop();
 
-    winrt::Windows::Foundation::IAsyncAction m_renderLoopWorker;
+    void RenderLoop(winrt::Windows::Foundation::IAsyncAction const & action);
 
-    com_ptr<ID2D1Factory1> m_factory;
-    com_ptr<ID2D1DeviceContext> m_target;
-    com_ptr<IDXGISwapChain1> m_swapChain;
-    com_ptr<ID2D1SolidColorBrush> m_brush;
+    void RegisterEventHandler();
+    void InitializeGameboy();
 
-    com_ptr<ISwapChainPanelNative> m_swapChainPanel;
+    winrt::Windows::Foundation::IAsyncAction m_renderLoopWorker{nullptr};
+
+    std::shared_ptr<gameboy::Gameboy> m_gameboy{nullptr};
+    winrt::Windows::UI::Xaml::DispatcherTimer m_dispatcherTimer{nullptr};
+    bool m_windowVisibile{true};
 };
 
 } // namespace winrt::gbemu::implementation

@@ -1,4 +1,4 @@
-
+#[derive(Default)]
 pub struct InterruptRegister;
 
 impl InterruptRegister {
@@ -6,10 +6,10 @@ impl InterruptRegister {
         InterruptRegister
     }
 
-    pub fn read(&self) -> u8 {
-        unimplemented!()
+    pub unsafe fn read_byte(&self, address: u16) -> u8 {
+        todo!()
     }
-    pub fn write(&mut self, _byte: u8) {
-        unimplemented!()
+    pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
+        todo!()
     }
 }

@@ -35,6 +35,9 @@
     <Midl Include="DebuggerViewModel.idl">
       <Filter>View Model</Filter>
     </Midl>
+    <Midl Include="FpsCounter.idl">
+      <Filter>View Model</Filter>
+    </Midl>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="pch.cpp" />
@@ -45,6 +48,10 @@
       <Filter>View Model</Filter>
     </ClCompile>
     <ClCompile Include="DebuggerViewModel.cpp">
+      <Filter>View Model</Filter>
+    </ClCompile>
+    <ClCompile Include="Display.cpp" />
+    <ClCompile Include="FpsCounter.cpp">
       <Filter>View Model</Filter>
     </ClCompile>
     <ClCompile Include="GameBoy.cpp" />
@@ -58,6 +65,10 @@
       <Filter>View Model</Filter>
     </ClInclude>
     <ClInclude Include="GameBoy.h" />
+    <ClInclude Include="Display.h" />
+    <ClInclude Include="FpsCounter.h">
+      <Filter>View Model</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="Assets\Wide310x150Logo.scale-200.png">
@@ -100,7 +111,8 @@
     <None Include="PropertySheet.props" />
     <None Include="packages.config" />
     <None Include=".clang-format" />
-    <None Include="..\core\target\debug\gbemu.dll" />
+    <None Include="..\core\target\x86_64-uwp-windows-msvc\debug\gbemu.dll" />
+    <None Include="..\core\target\x86_64-uwp-windows-msvc\release\gbemu.dll" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="readme.txt" />

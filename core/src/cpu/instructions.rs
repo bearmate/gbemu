@@ -1,4 +1,5 @@
 use super::Cpu;
+use crate::mmu::MemoryBus;
 
 #[derive(Clone)]
 pub enum Register8 {
@@ -113,8 +114,8 @@ fn combine_bytes(ls: u8, ms: u8) -> u16 {
     ((ms as u16) << 8) | (ls as u16)
 }
 
-pub fn fetch_decode(cpu: &mut Cpu) -> Option<Instruction> {
-    let mut next_byte = || cpu.fetch();
+pub fn fetch_decode<'a>(cpu: &mut Cpu, bus: &MemoryBus) -> Option<Instruction> {
+    let mut next_byte = || cpu.fetch(&bus);
     let byte = next_byte();
 
     // macro allows to write syntax similar to regular assembler for the system

@@ -1,10 +1,12 @@
 // DebuggerViewModel.idl
 import "Register.idl";
+import "FpsCounter.idl";
 
 namespace gbemu
 {
     runtimeclass DebuggerViewModel
     {
+        FpsCounter Fps { get; };
         Windows.Foundation.Collections.IObservableVector<Register> CpuRegisters { get; };
         //Windows.Foundation.Collections.IObservableCollection<String> AsmLines { get; };
     }

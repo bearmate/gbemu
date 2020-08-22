@@ -103,6 +103,7 @@ impl<'a> FlagRegister<'a> {
     }
 }
 
+#[derive(Default)]
 pub struct Registers {
     af: u16,
     bc: u16,
@@ -113,15 +114,13 @@ pub struct Registers {
 }
 
 impl Registers {
-    pub fn initialize() -> Registers {
-        Registers {
-            af: 0,
-            bc: 0,
-            de: 0,
-            hl: 0,
-            sp: 0,
-            pc: 0x100,
-        }
+    pub fn reset(&mut self) {
+        self.af = 0;
+        self.bc = 0;
+        self.de = 0;
+        self.hl = 0;
+        self.sp = 0;
+        self.pc = 0x100;
     }
 
     pub fn a(&mut self) -> Register8 {

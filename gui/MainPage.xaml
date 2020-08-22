@@ -37,8 +37,9 @@
                 <Frame x:Name="DebugSidePanel"/>
             </SplitView.Pane>
 
-            <SwapChainPanel x:Name="GbSwapChainPanel" />
-
+            <SwapChainPanel x:Name="GbSwapChainPanel" MinHeight="160" MinWidth="144">
+                <TextBlock Text="{x:Bind ViewModel.Fps.Value, Mode=OneWay}"/>
+            </SwapChainPanel>
         </SplitView>
     </Grid>
 
