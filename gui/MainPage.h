@@ -59,6 +59,12 @@ struct MainPage : MainPageT<MainPage>
     std::shared_ptr<gameboy::Gameboy> m_gameboy{nullptr};
     winrt::Windows::UI::Xaml::DispatcherTimer m_dispatcherTimer{nullptr};
     bool m_windowVisibile{true};
+
+  public:
+    void BtPlay_Click(winrt::Windows::Foundation::IInspectable const &sender,
+                      winrt::Windows::UI::Xaml::RoutedEventArgs const &e);
+    void BtStep_Click(winrt::Windows::Foundation::IInspectable const &sender,
+                      winrt::Windows::UI::Xaml::RoutedEventArgs const &e);
 };
 
 } // namespace winrt::gbemu::implementation

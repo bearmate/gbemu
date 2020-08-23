@@ -51,6 +51,35 @@ void DebuggerViewModel::UpdateCpuRegisters(const gameboy::Emulator& emulator)
     m_cpuRegisters.GetAt(9).Value(registerToString(cpuContext.sp));
 }
 
+void DebuggerViewModel::UpdateCpuRegisters()
+{
+    m_cpuRegisters.GetAt(0).Value(L"??");
+    m_cpuRegisters.GetAt(1).Value(L"??");
+    m_cpuRegisters.GetAt(2).Value(L"??");
+    m_cpuRegisters.GetAt(3).Value(L"??");
+    m_cpuRegisters.GetAt(4).Value(L"????");
+    m_cpuRegisters.GetAt(5).Value(L"??");
+    m_cpuRegisters.GetAt(6).Value(L"??");
+    m_cpuRegisters.GetAt(7).Value(L"??");
+    m_cpuRegisters.GetAt(8).Value(L"??");
+    m_cpuRegisters.GetAt(9).Value(L"????");
+}
+
+void DebuggerViewModel::UpdateDisassembly(gameboy::Emulator const &emulator)
+{
+    m_disassembly = emulator.QueryDisassembly();
+}
+
+void DebuggerViewModel::UpdateDisassembly()
+{
+    m_disassembly = L"[not available]";
+}
+
+hstring DebuggerViewModel::Disassembly()
+{
+    return m_disassembly;
+}
+
 Windows::Foundation::Collections::IObservableVector<gbemu::Register> DebuggerViewModel::CpuRegisters()
 {
     return m_cpuRegisters;

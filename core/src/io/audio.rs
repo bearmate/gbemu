@@ -37,7 +37,7 @@ pub struct Audio {
     pub wave_pattern_ram: WavePatternRam,
 }
 
-impl Audio{
+impl Audio {
     pub unsafe fn read_byte(&self, _address: u16) -> u8 {
         // TODO
         0

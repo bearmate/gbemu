@@ -5,6 +5,7 @@
 #endif
 
 #include "DebuggerViewModel.h"
+#include "CpuPage.h"
 
 #include "App.h"
 
@@ -41,6 +42,14 @@ void DebugPage::DebugNavigation_SelectionChanged(Controls::NavigationView const 
             DebugDetailsPage().Navigate(xaml_typename<gbemu::CartridgePage>());
         else
             throw hresult_invalid_argument(L"Debug details page does not exist");
+    }
+}
+
+void DebugPage::Update()
+{
+    if (auto cpuPage = DebugDetailsPage().Content().try_as<gbemu::implementation::CpuPage>())
+    {
+        cpuPage->Update();
     }
 }
 

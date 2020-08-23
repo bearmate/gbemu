@@ -7,6 +7,11 @@
 
 #include <chrono>
 #include <iostream>
+#include <string>
+#include <iomanip>
+#include <sstream>
+#include <locale>
+#include <codecvt>
 
 using namespace winrt;
 using namespace winrt::Windows::UI::Xaml::Controls;
@@ -30,6 +35,8 @@ extern "C"
     Error GBEMU_StepEmulatorFrame(void *emulator);
     Error GBEMU_StepEmulatorInstruction(void *emulator, unsigned char *frameToRender);
     Error GBEMU_GetFrameBuffer(void *emulator, unsigned char const **frameBuffer);
+    Error GBEMU_Disassemble(void *emulator, unsigned short address, char *buffer, size_t bufferSize, size_t *required,
+                            unsigned short *instructionLength);
 }
 
 namespace gameboy
@@ -125,6 +132,46 @@ unsigned char const *Emulator::FrameBuffer() const
     return frameBuffer;
 }
 
+hstring Emulator::QueryDisassembly() const
+{
+    auto toString = [](auto val) {
+        std::stringstream stream;
+        stream << "0x" << std::setfill('0') << std::setw(sizeof(val) * 2) << std::hex << val;
+        return stream.str();
+    };
+
+    gameboy::CpuContext context;
+    CpuContext(&context);
+
+    unsigned short pc = context.pc;
+
+    std::string disassembly;
+    static char buffer[256];
+
+    for (int i = 0; i < 10; ++i)
+    {
+        disassembly.append(toString(pc));
+        disassembly.append(":    ");
+        unsigned short instructionLength = 0;
+        if (Error error = GBEMU_Disassemble(m_pimplPtr, pc, buffer, 256, nullptr, &instructionLength))
+        {
+            throw winrt::hresult_access_denied(L"Failed to disassemble");
+        }
+        disassembly.append(buffer);
+        if (i == 0)
+        {
+            disassembly.append("\t\t<==");
+        }
+        disassembly.append("\n");
+
+        pc += instructionLength;
+    }
+
+    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
+    std::wstring wide = converter.from_bytes(disassembly);
+    return hstring(wide);
+}
+
 Gameboy::Gameboy(std::shared_ptr<DX::SwapChainRessources> const &scr) : m_scr(scr)
 {
     WINRT_ASSERT(m_scr);
@@ -136,7 +183,9 @@ Gameboy::Gameboy(std::shared_ptr<DX::SwapChainRessources> const &scr) : m_scr(sc
                                    factory.put_void()));
 
     check_hresult(
-        factory->CreateBitmap(144, 160, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnDemand, m_frame.put()));
+        factory->CreateBitmap(160, 144, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnDemand, m_frame.put()));
+
+    UpdateFrameBuffer();
 }
 
 void Gameboy::SetDisplay(SwapChainPanel const &scp)
@@ -183,51 +232,75 @@ void Gameboy::ValidateRessources()
     m_scr->ValidateRessources();
 }
 
+void Gameboy::TogglePaused()
+{
+    std::scoped_lock lock{m_lock};
+    m_paused = !m_paused;
+}
+
+void Gameboy::Step()
+{
+    std::scoped_lock lock{m_lock};
+    if (!m_paused)
+    {
+        return;
+    }
+
+    m_emulator.StepInstruction();
+    UpdateFrameBuffer();
+}
+
 void Gameboy::RenderFrame()
 {
-    UpdateFrameCounter();
-
     std::scoped_lock lock{m_lock};
 
-    // m_emulator.StepFrame();
-    UpdateFrameBuffer();
+    if (!m_paused)
+    {
+        m_emulator.StepFrame();
+        UpdateFrameBuffer();
+    }
+
+    using namespace std::chrono_literals;
+    constexpr Clock::duration frameTime = std::chrono::duration_cast<Clock::duration>(1s) / 60;
+
+    m_counter++;
+    auto tp = Clock::now();
+    if (tp - m_counter_tp >= std::chrono::duration_cast<Clock::duration>(1s))
+    {
+        UpdateFrameCounter();
+        m_counter = 0;
+        m_counter_tp = tp;
+    }
+
+    std::this_thread::sleep_until(m_tp + frameTime);
+    m_tp = tp;
+
+    DrawFrame();
 
     m_scr->WaitOn();
-    DrawFrame();
     m_scr->Present();
 }
 
 void Gameboy::UpdateFrameCounter()
 {
-    m_counter++;
-    auto tp = std::chrono::high_resolution_clock::now();
-    if (std::chrono::duration_cast<std::chrono::milliseconds>(tp - m_tp).count() >= 1000)
-    {
-        int fps = m_counter;
-        m_counter = 0;
-        m_tp = tp;
-
-        m_scp.Dispatcher().RunAsync(CoreDispatcherPriority::Normal, [=]() {
-            Application::Current()
-                .as<gbemu::implementation::App>()
-                ->ViewModel()
-                .as<gbemu::implementation::DebuggerViewModel>()
-                ->SetFps(fps);
-        });
-    }
+    int fps = m_counter;
+    m_scp.Dispatcher().RunAsync(CoreDispatcherPriority::Normal, [=]() {
+        Application::Current()
+            .as<gbemu::implementation::App>()
+            ->ViewModel()
+            .as<gbemu::implementation::DebuggerViewModel>()
+            ->SetFps(fps);
+    });
 }
 
 void Gameboy::UpdateFrameBuffer()
 {
     unsigned char const *gbFrameBuffer = m_emulator.FrameBuffer();
 
-    static WICRect const rc = {0, 0, 144, 160};
+    static WICRect const rc = {0, 0, 160, 144};
 
     com_ptr<IWICBitmapLock> lock;
     check_hresult(m_frame->Lock(&rc, WICBitmapLockWrite, lock.put()));
-
-    UINT stride = 0;
-    check_hresult(lock->GetStride(&stride));
 
     UINT bufferSize = 0;
     WICInProcPointer dataPtr = nullptr;
@@ -240,13 +313,13 @@ void Gameboy::UpdateFrameBuffer()
     constexpr UINT GB_COLOR_LIGHTEST    = 0xFF9BBC0F;
     constexpr UINT GB_COLOR_OFF         = 0xFFCADC9F;
 
-    WINRT_ASSERT(bufferSize == 144 * 160 * sizeof(UINT));
+    WINRT_ASSERT(bufferSize == 160 * 144 * sizeof(UINT));
 
     UINT *pixels = reinterpret_cast<UINT *>(dataPtr);
     UINT pixelCount = bufferSize / sizeof(UINT);
     for (UINT i = 0; i < pixelCount; ++i)
     {
-        UINT row = i / 144;
+        UINT row = i / 160;
         switch (gbFrameBuffer[i])
         {
         case 1:
@@ -311,6 +384,11 @@ void Gameboy::DrawFrame()
 Emulator &Gameboy::GetEmulator()
 {
     return m_emulator;
+}
+
+bool Gameboy::IsPaused() const
+{
+    return m_paused;
 }
 
 } // namespace gameboy

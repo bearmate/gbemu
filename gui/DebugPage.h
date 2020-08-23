@@ -14,6 +14,8 @@ struct DebugPage : DebugPageT<DebugPage>
         winrt::Microsoft::UI::Xaml::Controls::NavigationView const &sender,
         winrt::Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const &args);
 
+    void Update();
+
   private:
     void UpdateDebugInformation();
 };

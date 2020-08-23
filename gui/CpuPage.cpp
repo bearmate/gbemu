@@ -22,4 +22,10 @@ gbemu::DebuggerViewModel CpuPage::ViewModel()
     return Application::Current().as<gbemu::implementation::App>()->ViewModel();
 }
 
+void CpuPage::Update()
+{
+    hstring disassembly = ViewModel().Disassembly();
+    DisassemblyTextBlock().Text(disassembly);
+}
+
 } // namespace winrt::gbemu::implementation

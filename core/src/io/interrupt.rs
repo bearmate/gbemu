@@ -15,4 +15,24 @@ impl Interrupt {
     pub unsafe fn write_byte(&mut self, _address: u16, _byte: u8) {
         todo!("Interrupt handling needed")
     }
+
+    pub fn trigger_lcd_stat(&mut self) {
+        //todo!()
+    }
+    pub fn trigger_vblank(&mut self) {
+        //todo!()
+    }
+    pub fn trigger_hblank(&mut self) {
+        //todo!()
+    }
+
+    pub fn reset_lcd_stat(&mut self) {
+        //todo!()
+    }
+    pub fn reset_vblank(&mut self) {
+        //todo!()
+    }
+    pub fn reset_hblank(&mut self) {
+        //todo!()
+    }
 }

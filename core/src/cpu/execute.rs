@@ -179,7 +179,10 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register16(src) => {
                 let val = self.reg16(src).get();
                 let address = dst;
-                self.memory.write_byte_pair(address, val);
+                let lsb = ((val & 0x00FF) >> 0) as u8;
+                let msb = ((val & 0xFF00) >> 8) as u8;
+                self.memory.write_byte(address, lsb);
+                self.memory.write_byte(address + 1, msb);
             }
             _ => unreachable!(),
         }
@@ -260,22 +263,37 @@ impl<'a> CpuInstructionExecuter<'a> {
 
     pub fn push(&mut self, arg: Option<InstructionArgument>) {
         let arg = unwrap!(arg.unwrap(), InstructionArgument::Register16);
+        let value = self.reg16(arg).get();
+        self._push(value);
+    }
+    fn _push(&mut self, value: u16) {
+        let lsb = ((value & 0x00FF) >> 0) as u8;
+        let msb = ((value & 0xFF00) >> 8) as u8;
 
         let mut sp = self.cpu.registers.sp().get();
-        sp -= 2;
-        let value = self.reg16(arg).get();
-        self.memory.write_byte_pair(sp, value);
+        sp -= 1;
+        self.memory.write_byte(sp, lsb);
+        sp -= 1;
+        self.memory.write_byte(sp, msb);
+
         self.cpu.registers.sp().set(sp);
     }
 
     pub fn pop(&mut self, arg: Option<InstructionArgument>) {
         let arg = unwrap!(arg.unwrap(), InstructionArgument::Register16);
-
-        let mut sp = self.cpu.registers.sp().get();
-        let value = self.memory.read_byte_pair(sp);
-        sp += 2;
-        self.cpu.registers.sp().set(sp);
+        let value = self._pop();
         self.reg16(arg).set(value);
+    }
+    fn _pop(&mut self) -> u16 {
+        let mut sp = self.cpu.registers.sp().get();
+
+        let msb = self.memory.read_byte(sp);
+        sp += 1;
+        let lsb = self.memory.read_byte(sp);
+        sp += 1;
+
+        self.cpu.registers.sp().set(sp);
+        ((msb as u16) << 8) | ((lsb as u16) << 0)
     }
 
     pub fn add(&mut self, arg1: Option<InstructionArgument>, arg2: Option<InstructionArgument>) {
@@ -1009,15 +1027,22 @@ impl<'a> CpuInstructionExecuter<'a> {
         match arg {
             InstructionArgument::Immediate8(val) => {
                 let val: i8 = unsafe { std::mem::transmute(val) };
+                let val = val as i32;
                 let pc = self.cpu.registers.pc().get();
-                let val = (pc as i16 + val as i16) as u16;
-                self._jump_to_address(val);
+                let pc = pc as i32;
+                let next = pc + val;
+                let next = next as u16;
+                self._jump_to_address(next);
             }
             InstructionArgument::Flag(flag) => {
                 let val = unwrap!(arg2.unwrap(), InstructionArgument::Immediate8);
+                let val: i8 = unsafe { std::mem::transmute(val) };
+                let val = val as i32;
                 let pc = self.cpu.registers.pc().get();
-                let val = (pc as i16 + val as i16) as u16;
-                self._jump_to_address_if(flag, val);
+                let pc = pc as i32;
+                let next = pc + val;
+                let next = next as u16;
+                self._jump_to_address_if(flag, next);
             }
             _ => unreachable!(),
         }
@@ -1028,12 +1053,12 @@ impl<'a> CpuInstructionExecuter<'a> {
 
         match arg1 {
             InstructionArgument::Immediate16(val) => {
-                let next_instruction = self.cpu.registers.pc().get() + 2;
+                let next_instruction = self.cpu.registers.pc().get();
                 self._call(next_instruction, val);
             }
             InstructionArgument::Flag(flag) => {
                 let val = unwrap!(arg2.unwrap(), InstructionArgument::Immediate16);
-                let next_instruction = self.cpu.registers.pc().get() + 3;
+                let next_instruction = self.cpu.registers.pc().get();
                 self._call(next_instruction, val);
             }
             _ => unreachable!(),
@@ -1041,13 +1066,35 @@ impl<'a> CpuInstructionExecuter<'a> {
     }
 
     fn _call(&mut self, next_instruction: u16, address: u16) {
-        self.push(Some(InstructionArgument::Immediate16(next_instruction)));
-        todo!();
+        self._push(next_instruction);
+        self.cpu.registers.pc().set(address);
     }
 
     pub fn return_(&mut self, arg1: Option<InstructionArgument>) {
-        todo!()
+        if let Some(arg) = arg1 {
+            match arg {
+                InstructionArgument::Flag(flag) => self._return_if(flag),
+                _ => unreachable!(),
+            }
+        }
+        else {
+            self._return();
+        }
     }
+    fn _return_if(&mut self, flag: Flag) {
+        match flag {
+            Flag::C if self.cpu.registers.flags().carry() => self._return(),
+            Flag::NC if !self.cpu.registers.flags().carry() => self._return(),
+            Flag::Z if self.cpu.registers.flags().zero() => self._return(),
+            Flag::NZ if !self.cpu.registers.flags().zero() => self._return(),
+            _ => (),
+        }
+    }
+    fn _return(&mut self) {
+        let address = self._pop();
+        self.cpu.registers.pc().set(address);
+    }
+
     pub fn return_enable_interrupts(&mut self) {
         todo!()
     }

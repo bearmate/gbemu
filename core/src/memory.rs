@@ -67,7 +67,7 @@ impl WorkRam {
             WRAM_0_START..=WRAM_0_END => self.read_bank_0((address - WRAM_0_START) as usize),
             WRAM_N_START..=WRAM_N_END => self.read_bank_n((address - WRAM_N_START) as usize),
             ECHO_RAM_START..=ECHO_RAM_END => self.read_byte(address - ECHO_RAM_OFFSET),
-            _ => std::hint::unreachable_unchecked()
+            _ => std::hint::unreachable_unchecked(),
         }
     }
     pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
@@ -75,7 +75,7 @@ impl WorkRam {
             WRAM_0_START..=WRAM_0_END => self.write_bank_0((address - WRAM_0_START) as usize, byte),
             WRAM_N_START..=WRAM_N_END => self.write_bank_n((address - WRAM_N_START) as usize, byte),
             ECHO_RAM_START..=ECHO_RAM_END => self.write_byte(address - ECHO_RAM_OFFSET, byte),
-            _ => std::hint::unreachable_unchecked()
+            _ => std::hint::unreachable_unchecked(),
         }
     }
 

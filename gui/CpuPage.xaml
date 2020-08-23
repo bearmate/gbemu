@@ -23,12 +23,16 @@
         </DataTemplate>
     </Page.Resources>
 
-    <ScrollViewer IsVerticalScrollChainingEnabled="False" Padding="20,20,10,10">
-        <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.CpuRegisters}"
-                            Layout="{StaticResource UniformGridLayout}"
-                            ItemTemplate="{StaticResource ItemTemplate}"/>
-    </ScrollViewer>
+    <StackPanel>
+        <ScrollViewer IsVerticalScrollChainingEnabled="False" Padding="20,20,10,10">
+            <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.CpuRegisters}"
+                                Layout="{StaticResource UniformGridLayout}"
+                                ItemTemplate="{StaticResource ItemTemplate}"/>
+        </ScrollViewer>
 
+        <TextBlock x:Name="DisassemblyTextBlock" Text="{x:Bind ViewModel.Disassembly, Mode=OneWay}" Padding="20,20,10,10" FontFamily="Consolas"/>
+
+    </StackPanel>
     <!---
     <ScrollViewer IsVerticalScrollChainingEnabled="False">
         <muxc:ItemsRepeater ItemsSource="{x:Bind ViewModel.AsmLines}"

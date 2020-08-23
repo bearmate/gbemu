@@ -20,6 +20,19 @@ pub struct Cpu {
 }
 
 impl Cpu {
+    pub fn disassemble(&mut self, address: u16, instruction_length: &mut u16, bus: &mut MemoryBus) -> String {
+        let old_pc = self.registers.pc().get();
+
+        self.registers.pc().set(address);
+        let instruction = instructions::fetch_decode(self, bus).expect("unexpected end of memory");
+        let new_pc = self.registers.pc().get();
+        *instruction_length = new_pc - address;
+
+        self.registers.pc().set(old_pc);
+
+        instruction.to_string()
+    }
+
     pub fn reset(&mut self) {
         self.registers.reset();
         self.interrupts_enabled = false; // TODO: enabled on reset?

@@ -42,8 +42,10 @@ struct Emulator
     unsigned char const *FrameBuffer() const;
     void CpuContext(CpuContext *pContext) const;
 
+    winrt::hstring QueryDisassembly() const;
+
   private:
-    void *m_pimplPtr{nullptr};
+    mutable void *m_pimplPtr{nullptr};
 };
 
 struct Gameboy
@@ -58,6 +60,9 @@ struct Gameboy
     void SetDpi(float const dpi);
     void SetCompositionScale(float const scaleX, float const scaleY);
 
+    void TogglePaused();
+    void Step();
+
     void TrimRessources();
     void ValidateRessources();
 
@@ -65,12 +70,20 @@ struct Gameboy
 
     Emulator &GetEmulator();
 
+    bool IsPaused() const;
+
   private:
     void UpdateFrameCounter();
     void UpdateFrameBuffer();
     void DrawFrame();
 
-    std::chrono::time_point<std::chrono::high_resolution_clock> m_tp{std::chrono::high_resolution_clock::now()};
+    using Clock = std::chrono::high_resolution_clock;
+    using TimePoint = std::chrono::time_point<Clock>;
+
+    bool m_paused{true};
+
+    TimePoint m_tp{Clock::now()};
+    TimePoint m_counter_tp{Clock::now()};
     int m_counter{0};
 
     winrt::Windows::UI::Xaml::Controls::SwapChainPanel m_scp{nullptr};

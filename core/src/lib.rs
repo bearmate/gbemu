@@ -38,6 +38,7 @@ pub enum Error {
     OK,
     UNKNOWN,
     BAD_PARAM,
+    BUFFER_TO_SMALL,
 }
 
 type Result<T> = std::result::Result<T, Error>;
@@ -56,7 +57,7 @@ pub struct CpuContext {
     pub sp: u16,
 }
 
-pub const FRAME_BUFFER_SIZE: usize = 144 * 160;
+pub const FRAME_BUFFER_SIZE: usize = 160 * 144;
 pub const FRAME_BUFFER_PIXEL_OFF: u8 = 0x00;
 pub const FRAME_BUFFER_PIXEL_DARKEST: u8 = 0x01;
 pub const FRAME_BUFFER_PIXEL_DARK: u8 = 0x02;
@@ -111,4 +112,16 @@ pub unsafe extern "C" fn GBEMU_GetCpuContext(
     context: *mut CpuContext,
 ) -> Error {
     try_catch!(|| check_ref(emulator)?.get_cpu_context(check_ref(context)?))
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn GBEMU_Disassemble(
+    emulator: *mut Emulator,
+    address: u16,
+    buffer: *mut std::os::raw::c_char,
+    buffer_size: usize,
+    required: *mut usize,
+    instruction_length: *mut u16,
+) -> Error {
+    try_catch!(|| check_ref(emulator)?.disassemble(address, buffer, buffer_size, required, check_ref(instruction_length)?))
 }

@@ -8,6 +8,6 @@ namespace gbemu
     {
         FpsCounter Fps { get; };
         Windows.Foundation.Collections.IObservableVector<Register> CpuRegisters { get; };
-        //Windows.Foundation.Collections.IObservableCollection<String> AsmLines { get; };
+        String Disassembly { get; };
     }
 }

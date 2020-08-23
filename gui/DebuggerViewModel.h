@@ -12,8 +12,12 @@ namespace winrt::gbemu::implementation
 
         gbemu::FpsCounter Fps();
         Windows::Foundation::Collections::IObservableVector<gbemu::Register> CpuRegisters();
+        hstring Disassembly();
 
+        void UpdateDisassembly(const gameboy::Emulator &emulator);
+        void UpdateDisassembly();
         void UpdateCpuRegisters(const gameboy::Emulator& emulator);
+        void UpdateCpuRegisters();
         void SetFps(int fps);
 
     private:
@@ -21,5 +25,6 @@ namespace winrt::gbemu::implementation
 
         Windows::Foundation::Collections::IObservableVector<gbemu::Register> m_cpuRegisters;
         gbemu::FpsCounter m_fps{nullptr};
+        hstring m_disassembly{L""};
     };
 }

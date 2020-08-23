@@ -3,6 +3,7 @@
 #include "MainPage.g.cpp"
 
 #include "DebugPage.h"
+#include "DebuggerViewModel.h"
 #include "App.h"
 
 using namespace winrt;
@@ -85,6 +86,63 @@ void MainPage::BtDebug_Click(IInspectable const &, RoutedEventArgs const &)
 void MainPage::BtSettings_Click(IInspectable const &, RoutedEventArgs const &)
 {
     // TODO
+}
+
+void MainPage::BtPlay_Click(IInspectable const &sender, RoutedEventArgs const &e)
+{
+    auto app = Application::Current().as<gbemu::implementation::App>();
+    std::shared_ptr<gameboy::Gameboy> gameboy = app->Gameboy();
+    auto viewModel = app->ViewModel().as<gbemu::implementation::DebuggerViewModel>();
+
+    gameboy->TogglePaused();
+    if (gameboy->IsPaused())
+    {
+        BtPlay().Label(L"Play");
+        BtStep().IsEnabled(true);
+        viewModel->UpdateCpuRegisters(gameboy->GetEmulator());
+        viewModel->UpdateDisassembly(gameboy->GetEmulator());
+    }
+    else
+    {
+        BtPlay().Label(L"Pause");
+        BtStep().IsEnabled(false);
+        viewModel->UpdateCpuRegisters();
+        viewModel->UpdateDisassembly();
+    }
+
+    // TODO: this should happen automatically
+    if (MainSplit().IsPaneOpen())
+    {
+        if (auto debugPage = DebugSidePanel().Content().try_as<gbemu::implementation::DebugPage>())
+        {
+            debugPage->Update();
+        }
+    }
+}
+
+void MainPage::BtStep_Click(IInspectable const &sender, RoutedEventArgs const &e)
+{
+    auto app = Application::Current().as<gbemu::implementation::App>();
+    std::shared_ptr<gameboy::Gameboy> gameboy = app->Gameboy();
+    auto viewModel = app->ViewModel().as<gbemu::implementation::DebuggerViewModel>();
+
+    if (!gameboy->IsPaused())
+    {
+        return;
+    }
+
+    gameboy->Step();
+    viewModel->UpdateCpuRegisters(gameboy->GetEmulator());
+    viewModel->UpdateDisassembly(gameboy->GetEmulator());
+
+    // TODO: this should happen automatically
+    if (MainSplit().IsPaneOpen())
+    {
+        if (auto debugPage = DebugSidePanel().Content().try_as<gbemu::implementation::DebugPage>())
+        {
+            debugPage->Update();
+        }
+    }
 }
 
 void MainPage::OnVisibilityChanged(CoreWindow const &sender, VisibilityChangedEventArgs const &args)

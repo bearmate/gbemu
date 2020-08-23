@@ -11,6 +11,7 @@ struct CpuPage : CpuPageT<CpuPage>
     CpuPage();
 
     gbemu::DebuggerViewModel CpuPage::ViewModel();
+    void Update();
 };
 
 } // namespace winrt::gbemu::implementation

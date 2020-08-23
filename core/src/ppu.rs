@@ -1,6 +1,6 @@
+use crate::io::video::{Mode, Palette, Registers};
 use crate::mmu::memory_map::*;
 use crate::mmu::MemoryBus;
-use crate::io::video::{Registers, Mode};
 use rand::prelude::*;
 
 use crate::FRAME_BUFFER_SIZE;
@@ -19,23 +19,6 @@ static_assertions::const_assert_eq!(
     VRAM_BG_MAP_0_END - VRAM_BG_MAP_0_START,
     VRAM_BG_MAP_1_END - VRAM_BG_MAP_1_START
 );
-
-enum Pixel {
-    WhiteOrTransparent,
-    LightGray,
-    DarkGray,
-    Black,
-}
-
-enum Color {
-    Zero,
-    One,
-    Two,
-    Three,
-}
-
-type Tile = [[Pixel; 8]; 8];
-
 
 pub struct VideoRam {
     tile_data: [u8; VRAM_TILE_DATA_SIZE],
@@ -156,6 +139,9 @@ impl ObjectAttributeMemory {
 pub struct Ppu {
     scanline: usize,
     dots: usize,
+    backgound_fifo: PixelFifo,
+    oam_fifo: PixelFifo,
+
     frame_buffer: Box<[u8; FRAME_BUFFER_SIZE]>,
 }
 
@@ -164,8 +150,11 @@ impl Default for Ppu {
         const OFF: u8 = crate::FRAME_BUFFER_PIXEL_OFF;
 
         Ppu {
+            scanline: 0,
+            dots: 0,
+            backgound_fifo: PixelFifo::default(),
+            oam_fifo: PixelFifo::default(),
             frame_buffer: Box::new([OFF; FRAME_BUFFER_SIZE]),
-            ..Default::default()
         }
     }
 }
@@ -181,6 +170,7 @@ impl Ppu {
             registers: &mut bus.io.video.registers,
             vram: &mut bus.vram,
             oam: &mut bus.oam,
+            interrupts: &mut bus.io.interrupt,
         };
         executer.step(dots)
     }
@@ -191,6 +181,7 @@ pub struct PpuExecuter<'a> {
     registers: &'a mut Registers,
     vram: &'a mut VideoRam,
     oam: &'a mut ObjectAttributeMemory,
+    interrupts: &'a mut crate::io::interrupt::Interrupt,
 }
 
 impl<'a> PpuExecuter<'a> {
@@ -201,6 +192,10 @@ impl<'a> PpuExecuter<'a> {
         //              80 dots (scan oam) + 168-291 dots (generate picture) + 85-208 dots (h-blank)
         //      scanline 144-153
         //              456 dots (v-blank)
+
+        //if !self.registers.lcd_display_enable() {
+        //    return crate::EmuEvent::None;
+        //}
 
         let scanline = self.ppu.scanline;
         while dots > 0 {
@@ -225,7 +220,6 @@ impl<'a> PpuExecuter<'a> {
             *dots -= remaining_dots;
             self.ppu.dots = 0;
 
-            self.finish_oam_search();
             self.registers.set_mode(Mode::Transfer);
         } else {
             self.ppu.dots += *dots;
@@ -239,7 +233,7 @@ impl<'a> PpuExecuter<'a> {
             *dots -= remaining_dots;
             self.ppu.dots = 0;
 
-            self.finish_transfer();
+            self.interrupts.trigger_hblank();
             self.registers.set_mode(Mode::HBlank);
         } else {
             self.ppu.dots += *dots;
@@ -253,11 +247,17 @@ impl<'a> PpuExecuter<'a> {
             *dots -= remaining_dots;
             self.ppu.dots = 0;
 
-            self.finish_hblank();
+            self.draw_scanline();
+            self.interrupts.reset_hblank();
             self.ppu.scanline += 1;
+            self.registers.ly = self.ppu.scanline as u8;
+            if self.registers.check_coincidence() {
+                // TODO: coincidence interrupt
+            }
             if self.ppu.scanline < 144 {
                 self.registers.set_mode(Mode::OamSearch);
             } else {
+                self.interrupts.trigger_vblank();
                 self.registers.set_mode(Mode::VBlank);
             }
         } else {
@@ -273,26 +273,125 @@ impl<'a> PpuExecuter<'a> {
             self.ppu.dots = 0;
 
             if self.ppu.scanline >= 153 {
-                self.finish_vblank();
+                self.interrupts.reset_vblank();
                 self.ppu.scanline = 0;
+                self.registers.ly = self.ppu.scanline as u8;
+                if self.registers.check_coincidence() {
+                    // TODO: coincidence interrupt
+                }
                 self.registers.set_mode(Mode::OamSearch);
             } else {
                 self.ppu.scanline += 1;
                 self.registers.set_mode(Mode::VBlank);
             }
+        } else {
+            self.ppu.dots += *dots;
+            *dots = 0;
         }
     }
 
-    fn finish_oam_search(&mut self) {
-        todo!()
-    }
-    fn finish_transfer(&mut self) {
-        todo!()
-    }
-    fn finish_hblank(&mut self) {
-        todo!()
-    }
-    fn finish_vblank(&mut self) {
-        todo!()
+    fn draw_scanline(&mut self) {
+        assert!(
+            !self.registers.window_display_enable(),
+            "windows rendering not implemented"
+        );
+        assert!(
+            !self.registers.obj_display_enable(),
+            "sprite rendering not implemented"
+        );
+
+        // TODO: check bg_display
+        let bgp_colors = self.registers.get_palette();
+        let get_frame_buffer_pixel = |color| {
+            let palette = match color {
+                Color::Zero => bgp_colors[0],
+                Color::One => bgp_colors[1],
+                Color::Two => bgp_colors[2],
+                Color::Three => bgp_colors[3],
+            };
+            match palette {
+                Palette::White => crate::FRAME_BUFFER_PIXEL_LIGHTEST,
+                Palette::LightGray => crate::FRAME_BUFFER_PIXEL_LIGHT,
+                Palette::DarkGray => crate::FRAME_BUFFER_PIXEL_DARK,
+                Palette::Black => crate::FRAME_BUFFER_PIXEL_DARKEST,
+            }
+        };
+
+        let tile_map = if self.registers.bg_tile_display_select() {
+            &self.vram.bg_map1
+        } else {
+            &self.vram.bg_map0
+        };
+        let tile_data = if self.registers.bg_and_window_tile_data_select() {
+            &self.vram.tile_data[..0x1000]
+        } else {
+            &self.vram.tile_data[0x0800..]
+        };
+
+        let y = self.ppu.scanline;
+        for x in 0..160 {
+            let pixel = &mut self.ppu.frame_buffer[y * 160 + x];
+
+            let src_y = y + self.registers.scy as usize;
+            let src_x = x + self.registers.scx as usize;
+
+            let tm_y = src_y / 8;
+            let tm_x = src_x / 8;
+            let tile_index = tile_map[tm_y * 32 + tm_x];
+
+            let tile_pos = tile_index as usize * 16;
+            let tile_y = src_y % 8;
+            let tile_x = src_x % 8;
+
+            let tile_line = (
+                tile_data[tile_pos + (tile_y * 2)],
+                tile_data[tile_pos + (tile_y * 2) + 1],
+            );
+            let bit_mask = 0b_1000_0000 >> tile_x;
+            let color = match ((tile_line.1 & bit_mask) != 0, (tile_line.0 & bit_mask) != 0) {
+                (false, false) => Color::Zero,
+                (false, true) => Color::One,
+                (true, false) => Color::Two,
+                (true, true) => Color::Three,
+            };
+
+            *pixel = get_frame_buffer_pixel(color);
+        }
     }
 }
+
+#[derive(Clone, Copy)]
+enum Color {
+    Zero,
+    One,
+    Two,
+    Three,
+}
+
+struct Pixel {
+    color: Color,
+    palette: Palette,
+    background_priority: bool,
+}
+struct PixelFifo {
+    pixels: Vec<Pixel>,
+}
+
+impl Default for PixelFifo {
+    fn default() -> Self {
+        let mut pixels = Vec::default();
+        pixels.reserve_exact(16);
+        PixelFifo { pixels }
+    }
+}
+
+impl PixelFifo {
+    fn push(&mut self, pixel: Pixel) {
+        self.pixels.push(pixel)
+    }
+    fn pop(&mut self) -> Pixel {
+        self.pixels.remove(0)
+    }
+}
+
+type Tile = [[Pixel; 8]; 8];

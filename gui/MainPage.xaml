@@ -22,13 +22,18 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition/>
+
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
             <AppBarButton x:Name="BtOpenFile" Style="{StaticResource AppBarButtonRevealStyle}" Grid.Row="0" Grid.Column="0" Icon="OpenFile" Label="Open File" Click="BtOpenFile_Click"/>
             <AppBarButton x:Name="BtSettings" Style="{StaticResource AppBarButtonRevealStyle}" Grid.Row="0" Grid.Column="1" Icon="Setting" Label="Settings" Click="BtSettings_Click"/>
-            <AppBarToggleButton x:Name="BtDebug" Style="{StaticResource AppBarToggleButtonRevealStyle}" Grid.Row="0" Grid.Column="3" Icon="Repair" Label="Debug" Click="BtDebug_Click"/>
+            <AppBarButton x:Name="BtPlay" Style="{StaticResource AppBarButtonRevealStyle}" Grid.Row="0" Grid.Column="2" Icon="Play" Label="Play" Click="BtPlay_Click" />
+            <AppBarButton x:Name="BtStep" Style="{StaticResource AppBarButtonRevealStyle}" Grid.Row="0" Grid.Column="3" Icon="Next" Label="Step" Click="BtStep_Click" />
+            <AppBarToggleButton x:Name="BtDebug" Style="{StaticResource AppBarToggleButtonRevealStyle}" Grid.Row="0" Grid.Column="5" Icon="Repair" Label="Debug" Click="BtDebug_Click"/>
 
         </Grid>
 
@@ -37,7 +42,7 @@
                 <Frame x:Name="DebugSidePanel"/>
             </SplitView.Pane>
 
-            <SwapChainPanel x:Name="GbSwapChainPanel" MinHeight="160" MinWidth="144">
+            <SwapChainPanel x:Name="GbSwapChainPanel" MinHeight="144" MinWidth="160">
                 <TextBlock Text="{x:Bind ViewModel.Fps.Value, Mode=OneWay}"/>
             </SwapChainPanel>
         </SplitView>
