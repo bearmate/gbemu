@@ -113,6 +113,7 @@
     <None Include=".clang-format" />
     <None Include="..\core\target\x86_64-uwp-windows-msvc\debug\gbemu.dll" />
     <None Include="..\core\target\x86_64-uwp-windows-msvc\release\gbemu.dll" />
+    <None Include="prebuild.bat" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="readme.txt" />

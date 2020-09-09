@@ -1,5 +1,6 @@
 *.bin
 *.pfx
+*.user
 .vs
 core/target
 gui/Assets
