@@ -12,14 +12,14 @@ impl Cartridge {
     pub unsafe fn read_byte(&self, address: u16) -> u8 {
         let address = address - 0x100;
         match address {
-            0..=80 => self.dummy_data[address as usize],
+            0..=79 => self.dummy_data[address as usize],
             _ => 0,
         }
     }
     pub unsafe fn write_byte(&mut self, address: u16, byte: u8) {
         let address = address - 0x100;
         match address {
-            0..=80 => self.dummy_data[address as usize] = byte,
+            0..=79 => self.dummy_data[address as usize] = byte,
             _ => (),
         }
     }
