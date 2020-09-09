@@ -261,6 +261,8 @@ void Gameboy::RenderFrame()
     }
 
     using namespace std::chrono_literals;
+    using Clock = std::chrono::system_clock;
+
     constexpr Clock::duration frameTime = std::chrono::duration_cast<Clock::duration>(1s) / 60;
 
     m_counter++;
@@ -273,7 +275,7 @@ void Gameboy::RenderFrame()
     }
 
     std::this_thread::sleep_until(m_tp + frameTime);
-    m_tp = tp;
+    m_tp = Clock::now();
 
     DrawFrame();
 
@@ -344,10 +346,6 @@ void Gameboy::UpdateFrameBuffer()
 void Gameboy::DrawFrame()
 {
     auto const context = m_scr->GetDeviceContext();
-
-    auto const color = D2D1_COLOR_F{1.0f, 0.0f, 0.0f, 1.0f};
-    com_ptr<ID2D1SolidColorBrush> brush;
-    check_hresult(context->CreateSolidColorBrush(color, brush.put()));
 
     com_ptr<ID2D1Bitmap1> bitmap;
     check_hresult(context->CreateBitmapFromWicBitmap(m_frame.get(), bitmap.put()));
