@@ -1,7 +1,5 @@
 pub(crate) mod util;
 
-mod ffi;
-
 mod apu;
 mod cartridge;
 mod cpu;
