@@ -139,9 +139,6 @@ impl ObjectAttributeMemory {
 pub struct Ppu {
     scanline: usize,
     dots: usize,
-    backgound_fifo: PixelFifo,
-    oam_fifo: PixelFifo,
-
     frame_buffer: Box<[u8; FRAME_BUFFER_SIZE]>,
 }
 
@@ -152,8 +149,6 @@ impl Default for Ppu {
         Ppu {
             scanline: 0,
             dots: 0,
-            backgound_fifo: PixelFifo::default(),
-            oam_fifo: PixelFifo::default(),
             frame_buffer: Box::new([OFF; FRAME_BUFFER_SIZE]),
         }
     }
