@@ -12,3 +12,4 @@ crate-type = ["rlib", "cdylib"]
 [dependencies]
 rand = "0.7"
 static_assertions = "1.1"
+com = { git = "https://github.com/microsoft/com-rs.git", branch = "class-improvements", rev = "f079c35", features = ["production"] }

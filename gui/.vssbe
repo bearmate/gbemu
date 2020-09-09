@@ -1,0 +1,32 @@
+﻿{
+  "Header": {
+    "_": [
+      " This file for vsSolutionBuildEvent ",
+      " https://github.com/3F/vsSolutionBuildEvent "
+    ],
+    "Compatibility": "0.12.4"
+  },
+  "PreBuild": [
+    {
+      "Enabled": true,
+      "Name": "build_gbemu_core",
+      "BuildType": "Build",
+      "Process": {
+        "$type": "net.r_eg.vsSBE.Events.EventProcess, vsSolutionBuildEvent",
+        "Waiting": true,
+        "Hidden": false,
+        "TimeLimit": 30
+      },
+      "Mode": {
+        "$type": "net.r_eg.vsSBE.Events.ModeInterpreter, vsSolutionBuildEvent",
+        "Type": "Interpreter",
+        "Handler": "cmd.exe /C",
+        "Newline": "",
+        "Wrapper": "",
+        "Command__": [
+          "prebuild.bat $(SolutionDir)\\..\\core $(Configuration) $(Platform)"
+        ]
+      }
+    }
+  ]
+}

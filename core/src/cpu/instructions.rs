@@ -58,10 +58,10 @@ pub enum Flag {
 impl Flag {
     pub fn as_str(&self) -> &'static str {
         match self {
-            Flag::NZ => "[nz]",
-            Flag::Z => "[z]",
-            Flag::NC => "[nc]",
-            Flag::C => "[c]",
+            Flag::NZ => "nz",
+            Flag::Z => "z",
+            Flag::NC => "nc",
+            Flag::C => "c",
         }
     }
 }
@@ -148,10 +148,58 @@ impl InstructionArgument {
             InstructionArgument::Register8Indirect(reg) => format!("[{}]", reg.as_str()),
             InstructionArgument::Register16(reg) => reg.as_str().to_string(),
             InstructionArgument::Register16Indirect(reg) => format!("[{}]", reg.as_str()),
-            InstructionArgument::Immediate8(val) => format!("${:02x}", val),
-            InstructionArgument::Immediate16(val) => format!("${:04x}", val),
-            InstructionArgument::Immediate8Indirect(val) => format!("[${:02x}]", val),
-            InstructionArgument::Immediate16Indirect(val) => format!("[${:04x}]", val),
+            InstructionArgument::Immediate8(val) => format!("${:02X}", val),
+            InstructionArgument::Immediate16(val) => format!("${}", Self::format_address(*val)),
+            InstructionArgument::Immediate8Indirect(val) => format!("[${:02X}]", val),
+            InstructionArgument::Immediate16Indirect(val) => format!("[${}]", Self::format_address(*val)),
+        }
+    }
+
+    fn format_address(address: u16) -> String {
+        match address {
+            0xFF40 => "lcdc".to_string(),
+            0xFF41 => "stat".to_string(),
+            0xFF42 => "scy".to_string(),
+            0xFF43 => "scx".to_string(),
+            0xFF44 => "ly".to_string(),
+            0xFF45 => "lyc".to_string(),
+            0xFF4A => "wy".to_string(),
+            0xFF4B => "wx".to_string(),
+            0xFF47 => "bgp".to_string(),
+            0xFF48 => "obp0".to_string(),
+            0xFF49 => "obp1".to_string(),
+            0xFF46 => "dma".to_string(),
+            0xFF10 => "nr10".to_string(),
+            0xFF11 => "nr11".to_string(),
+            0xFF12 => "nr12".to_string(),
+            0xFF13 => "nr13".to_string(),
+            0xFF14 => "nr14".to_string(),
+            0xFF16 => "nr21".to_string(),
+            0xFF17 => "nr22".to_string(),
+            0xFF18 => "nr23".to_string(),
+            0xFF19 => "nr24".to_string(),
+            0xFF1A => "nr30".to_string(),
+            0xFF1B => "nr31".to_string(),
+            0xFF1C => "nr32".to_string(),
+            0xFF1D => "nr33".to_string(),
+            0xFF1E => "nr34".to_string(),
+            0xFF20 => "nr41".to_string(),
+            0xFF21 => "nr42".to_string(),
+            0xFF22 => "nr43".to_string(),
+            0xFF23 => "nr44".to_string(),
+            0xFF24 => "nr50".to_string(),
+            0xFF25 => "nr51".to_string(),
+            0xFF26 => "nr52".to_string(),
+            0xFF00 => "joyp".to_string(),
+            0xFF01 => "sb".to_string(),
+            0xFF02 => "sc".to_string(),
+            0xFF04 => "div".to_string(),
+            0xFF05 => "tima".to_string(),
+            0xFF06 => "tma".to_string(),
+            0xFF07 => "tac".to_string(),
+            0xFFFF => "ie".to_string(),
+            0xFF0F => "if".to_string(),
+            address => format!("{:04X}", address),
         }
     }
 }
@@ -166,8 +214,6 @@ pub struct Instruction {
 
 impl Instruction {
     pub fn to_string(&self) -> String {
-        let mut string = String::new();
-
         let op = match &self.op {
             Mnemonic::LD => "ld",
             Mnemonic::LDI => "ldi",
@@ -217,15 +263,15 @@ impl Instruction {
             Mnemonic::RST => "rst",
         };
 
-        string.push_str(op);
-
+        let mut string = format!("{:>4}", op.to_uppercase());
+        
         if let Some(arg) = &self.arg1 {
             string.push(' ');
-            string.push_str(&arg.to_string());
+            string.push_str(&format!("{:>6}", arg.to_string()));
         }
         if let Some(arg) = &self.arg2 {
-            string.push_str(", ");
-            string.push_str(&arg.to_string());
+            string.push(',');
+            string.push_str(&format!("{:>6}", arg.to_string()));
         }
 
         string

@@ -77,10 +77,10 @@ struct Gameboy
     void UpdateFrameBuffer();
     void DrawFrame();
 
-    using Clock = std::chrono::high_resolution_clock;
+    using Clock = std::chrono::system_clock;
     using TimePoint = std::chrono::time_point<Clock>;
 
-    bool m_paused{true};
+    std::atomic_bool m_paused{true};
 
     TimePoint m_tp{Clock::now()};
     TimePoint m_counter_tp{Clock::now()};
