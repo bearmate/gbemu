@@ -15,7 +15,7 @@
         "$type": "net.r_eg.vsSBE.Events.EventProcess, vsSolutionBuildEvent",
         "Waiting": true,
         "Hidden": false,
-        "TimeLimit": 30
+        "TimeLimit": 0
       },
       "Mode": {
         "$type": "net.r_eg.vsSBE.Events.ModeInterpreter, vsSolutionBuildEvent",
