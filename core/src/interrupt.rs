@@ -1,37 +1,47 @@
-use crate::util::BitOps;
+use bitflags::bitflags;
+
+bitflags! {
+    #[derive(Default)]
+    struct InterruptFlags: u8 {
+        const V_BLANK = 0b_0000_0001;
+        const LCD_STAT = 0b_0000_0010;
+        const TIMER = 0b_0000_0100;
+        const SERIAL = 0b_0000_1000;
+        const JOYPAD = 0b_0001_0000;
+
+        const READ_MASK = 0b_0001_1111;
+        const WRITE_MASK = 0b_0001_1111;
+    }
+}
 
 #[derive(Default)]
-pub struct InterruptEnableRegister {
-    register: u8,
-}
+pub struct InterruptEnable(InterruptFlags);
 
-impl InterruptEnableRegister {
-    pub unsafe fn read_byte(&self, _: u16) -> u8 {
-        self.register
+impl InterruptEnable {
+    pub fn read(&self) -> u8 {
+        (self.0 & InterruptFlags::READ_MASK).bits()
     }
-    pub unsafe fn write_byte(&mut self, _: u16, byte: u8) {
-        self.register = byte & 0b_0001_1111;
-    }
-
-    pub fn v_blank_enabled(&self) -> bool {
-        self.register.test_bit(0)
-    }
-    pub fn lcd_stat_enabled(&self) -> bool {
-        self.register.test_bit(1)
-    }
-    pub fn timer_enabled(&self) -> bool {
-        self.register.test_bit(2)
-    }
-    pub fn serial_enabled(&self) -> bool {
-        self.register.test_bit(3)
-    }
-    pub fn joypad_enabled(&self) -> bool {
-        self.register.test_bit(4)
+    pub fn write(&mut self, byte: u8) {
+        self.0
+            .insert(InterruptFlags::from_bits_truncate(byte) & InterruptFlags::WRITE_MASK);
     }
 }
 
-pub const INTERRUPT_VECTOR_V_BLANK: u16 = 0x0040;
-pub const INTERRUPT_VECTOR_LCD_STAT: u16 = 0x0048;
-pub const INTERRUPT_VECTOR_TIMER: u16 = 0x0050;
-pub const INTERRUPT_VECTOR_SERIAL: u16 = 0x0058;
-pub const INTERRUPT_VECTOR_JOYPAD: u16 = 0x0060;
+#[derive(Default)]
+pub struct InterruptFlag(InterruptFlags);
+
+impl InterruptFlag {
+    pub fn read(&self) -> u8 {
+        (self.0 & InterruptFlags::READ_MASK).bits()
+    }
+    pub fn write(&mut self, byte: u8) {
+        self.0
+            .insert(InterruptFlags::from_bits_truncate(byte) & InterruptFlags::WRITE_MASK);
+    }
+}
+
+#[derive(Default)]
+pub struct InterruptRegister {
+    pub r#if: InterruptFlag,
+    pub ie: InterruptEnable,
+}

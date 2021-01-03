@@ -1,7 +1,7 @@
 use super::instructions::*;
-use super::registers;
+use super::register;
 use super::Cpu;
-use crate::mmu::MemoryBus;
+use crate::mmu::Mmu;
 
 macro_rules! unwrap {
     ($value:expr, $invariant:path) => {{
@@ -41,15 +41,15 @@ fn sub_u8_test_c_hc(lhs: u8, rhs: u8) -> (u8, bool, bool) {
 
 pub struct CpuInstructionExecuter<'a> {
     cpu: &'a mut Cpu,
-    memory: &'a mut MemoryBus,
+    memory: &'a mut Mmu,
 }
 
 impl<'a> CpuInstructionExecuter<'a> {
-    pub fn new(cpu: &'a mut Cpu, bus: &'a mut MemoryBus) -> Self {
+    pub fn new(cpu: &'a mut Cpu, bus: &'a mut Mmu) -> Self {
         CpuInstructionExecuter { cpu, memory: bus }
     }
 
-    fn reg8(&mut self, reg: Register8) -> registers::Register8 {
+    fn reg8(&mut self, reg: Register8) -> register::Register8 {
         match reg {
             Register8::A => self.cpu.registers.a(),
             Register8::B => self.cpu.registers.b(),
@@ -60,7 +60,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             Register8::L => self.cpu.registers.l(),
         }
     }
-    fn reg16(&mut self, reg: Register16) -> registers::Register16 {
+    fn reg16(&mut self, reg: Register16) -> register::Register16 {
         match reg {
             Register16::AF => self.cpu.registers.af(),
             Register16::BC => self.cpu.registers.bc(),
@@ -100,22 +100,22 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register8Indirect(src) => {
                 let address = 0xFF00 | self.reg8(src).get() as u16;
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
             }
             InstructionArgument::Register16Indirect(src) => {
                 let address = self.reg16(src).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
             }
             InstructionArgument::Immediate8Indirect(src) => {
                 let address = 0xFF00 | src as u16;
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
             }
             InstructionArgument::Immediate16Indirect(src) => {
                 let address = src;
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
             }
             _ => unreachable!(),
@@ -139,7 +139,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(src) => {
                 let val = self.reg8(src).get();
                 let address = 0xFF00 | self.reg8(dst).get() as u16;
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -149,12 +149,12 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(src) => {
                 let val = self.reg8(src).get();
                 let address = self.reg16(dst).get();
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             InstructionArgument::Immediate8(src) => {
                 let val = src;
                 let address = self.reg16(dst).get();
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -164,7 +164,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(src) => {
                 let val = self.reg8(src).get();
                 let address = 0xFF00 | dst as u16;
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -174,15 +174,15 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(src) => {
                 let val = self.reg8(src).get();
                 let address = dst;
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             InstructionArgument::Register16(src) => {
                 let val = self.reg16(src).get();
                 let address = dst;
                 let lsb = ((val & 0x00FF) >> 0) as u8;
                 let msb = ((val & 0xFF00) >> 8) as u8;
-                self.memory.write_byte(address, lsb);
-                self.memory.write_byte(address + 1, msb);
+                self.memory.write(address, lsb);
+                self.memory.write(address + 1, msb);
             }
             _ => unreachable!(),
         }
@@ -200,7 +200,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(dst) => {
                 let src = unwrap!(src, InstructionArgument::Register16Indirect);
                 let address = self.reg16(src.clone()).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
                 self.reg16(src).set(address.wrapping_add(1));
             }
@@ -208,7 +208,7 @@ impl<'a> CpuInstructionExecuter<'a> {
                 let src = unwrap!(src, InstructionArgument::Register8);
                 let address = self.reg16(dst.clone()).get();
                 let val = self.reg8(src).get();
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
                 self.reg16(dst).set(address.wrapping_add(1));
             }
             _ => unreachable!(),
@@ -227,7 +227,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register8(dst) => {
                 let src = unwrap!(src, InstructionArgument::Register16Indirect);
                 let address = self.reg16(src.clone()).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self.reg8(dst).set(val);
                 self.reg16(src).set(address.wrapping_sub(1));
             }
@@ -235,7 +235,7 @@ impl<'a> CpuInstructionExecuter<'a> {
                 let src = unwrap!(src, InstructionArgument::Register8);
                 let address = self.reg16(dst.clone()).get();
                 let val = self.reg8(src).get();
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
                 self.reg16(dst).set(address.wrapping_sub(1));
             }
             _ => unreachable!(),
@@ -272,9 +272,9 @@ impl<'a> CpuInstructionExecuter<'a> {
 
         let mut sp = self.cpu.registers.sp().get();
         sp -= 1;
-        self.memory.write_byte(sp, lsb);
+        self.memory.write(sp, lsb);
         sp -= 1;
-        self.memory.write_byte(sp, msb);
+        self.memory.write(sp, msb);
 
         self.cpu.registers.sp().set(sp);
     }
@@ -287,9 +287,9 @@ impl<'a> CpuInstructionExecuter<'a> {
     fn _pop(&mut self) -> u16 {
         let mut sp = self.cpu.registers.sp().get();
 
-        let msb = self.memory.read_byte(sp);
+        let msb = self.memory.read(sp);
         sp += 1;
-        let lsb = self.memory.read_byte(sp);
+        let lsb = self.memory.read(sp);
         sp += 1;
 
         self.cpu.registers.sp().set(sp);
@@ -324,7 +324,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Register16Indirect(src) => {
                 let lhs = self.reg8(dst.clone()).get();
                 let address = self.reg16(src).get();
-                let rhs = self.memory.read_byte(address);
+                let rhs = self.memory.read(address);
 
                 let (result, c, hc) = add_u8_test_c_hc(lhs, rhs);
                 self.reg8(dst).set(result);
@@ -410,7 +410,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             InstructionArgument::Immediate8(rhs) => rhs,
             InstructionArgument::Register16Indirect(rhs) => {
                 let address = self.reg16(rhs).get();
-                self.memory.read_byte(address)
+                self.memory.read(address)
             }
             _ => unreachable!(),
         };
@@ -456,7 +456,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let arg = self.memory.read_byte(address);
+                let arg = self.memory.read(address);
                 self._and(arg);
             }
             InstructionArgument::Immediate8(arg) => {
@@ -486,7 +486,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let arg = self.memory.read_byte(address);
+                let arg = self.memory.read(address);
                 self._xor(arg);
             }
             InstructionArgument::Immediate8(arg) => {
@@ -516,7 +516,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let arg = self.memory.read_byte(address);
+                let arg = self.memory.read(address);
                 self._or(arg);
             }
             InstructionArgument::Immediate8(arg) => {
@@ -546,7 +546,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let arg = self.memory.read_byte(address);
+                let arg = self.memory.read(address);
                 self._compare(arg);
             }
             InstructionArgument::Immediate8(arg) => {
@@ -581,9 +581,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg.clone()).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 let (result, _, hc) = add_u8_test_c_hc(val, 1);
-                self.memory.write_byte(address, result);
+                self.memory.write(address, result);
                 self.cpu.registers.flags().set_zero(result == 0);
                 self.cpu.registers.flags().set_sub(false);
                 self.cpu.registers.flags().set_half_carry(hc);
@@ -611,9 +611,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg.clone()).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 let (result, _, hc) = sub_u8_test_c_hc(val, 1);
-                self.memory.write_byte(address, result);
+                self.memory.write(address, result);
                 self.cpu.registers.flags().set_zero(result == 0);
                 self.cpu.registers.flags().set_sub(true);
                 self.cpu.registers.flags().set_half_carry(hc);
@@ -673,9 +673,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._rotate_left(&mut val, false);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -691,9 +691,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._rotate_left(&mut val, true);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -709,9 +709,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._rotate_right(&mut val, false);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -727,9 +727,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._rotate_right(&mut val, true);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -738,9 +738,9 @@ impl<'a> CpuInstructionExecuter<'a> {
     fn _rotate_left(&mut self, val: &mut u8, through_carry: bool) {
         let c = (*val & 0b_1000_0000) != 0;
         if through_carry {
-            *val = (*val & 0b_0111_1111);
-            if (self.cpu.registers.flags().carry()) {
-                *val = (*val | 0b1000_0000);
+            *val = *val & 0b_0111_1111;
+            if self.cpu.registers.flags().carry() {
+                *val = *val | 0b1000_0000;
             }
         }
         *val = val.rotate_left(1);
@@ -752,9 +752,9 @@ impl<'a> CpuInstructionExecuter<'a> {
     fn _rotate_right(&mut self, val: &mut u8, through_carry: bool) {
         let c = (*val & 0b_0000_0001) != 0;
         if through_carry {
-            *val = (*val & 0b_1111_1110);
-            if (self.cpu.registers.flags().carry()) {
-                *val = (*val | 0b0000_0001);
+            *val = *val & 0b_1111_1110;
+            if self.cpu.registers.flags().carry() {
+                *val = *val | 0b0000_0001;
             }
         }
         *val = val.rotate_right(1);
@@ -775,9 +775,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._shift_left(&mut val);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -794,9 +794,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._shift_right(&mut val, false);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -813,9 +813,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._shift_right(&mut val, true);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -851,9 +851,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._swap(&mut val);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -884,7 +884,7 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let val = self.memory.read_byte(address);
+                let val = self.memory.read(address);
                 self._test_bit(bit, val);
             }
             _ => unreachable!(),
@@ -914,9 +914,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._set_bit(bit, &mut val);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -942,9 +942,9 @@ impl<'a> CpuInstructionExecuter<'a> {
             }
             InstructionArgument::Register16Indirect(reg) => {
                 let address = self.reg16(reg).get();
-                let mut val = self.memory.read_byte(address);
+                let mut val = self.memory.read(address);
                 self._reset_bit(bit, &mut val);
-                self.memory.write_byte(address, val);
+                self.memory.write(address, val);
             }
             _ => unreachable!(),
         }
@@ -1076,8 +1076,7 @@ impl<'a> CpuInstructionExecuter<'a> {
                 InstructionArgument::Flag(flag) => self._return_if(flag),
                 _ => unreachable!(),
             }
-        }
-        else {
+        } else {
             self._return();
         }
     }

@@ -1,16 +1,21 @@
-#![allow(unused)]
-
 mod execute;
 mod instructions;
-mod registers;
+mod register;
 
+use crate::mmu::Mmu;
 use instructions::Instruction;
-use registers::Registers;
+use register::Registers;
 
-use instructions::InstructionArgument;
-use instructions::{Flag, Register16, Register8};
+pub struct CpuStep {
+    pub cycles: u8,
+    pub breakpoint_hit: bool,
+}
 
-use crate::mmu::MemoryBus;
+#[derive(Debug)]
+pub struct CpuError {
+    pub address: u16,
+    pub instruction: u16,
+}
 
 #[derive(Default)]
 pub struct Cpu {
@@ -20,11 +25,20 @@ pub struct Cpu {
 }
 
 impl Cpu {
-    pub fn disassemble(&mut self, address: u16, instruction_length: &mut u16, bus: &mut MemoryBus) -> String {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn disassemble(
+        &mut self,
+        address: u16,
+        instruction_length: &mut u16,
+        mmu: &mut Mmu,
+    ) -> String {
         let old_pc = self.registers.pc().get();
 
         self.registers.pc().set(address);
-        let instruction = instructions::fetch_decode(self, bus).expect("unexpected end of memory");
+        let instruction = instructions::fetch_decode(self, mmu).expect("unexpected end of memory");
         let new_pc = self.registers.pc().get();
         *instruction_length = new_pc - address;
 
@@ -39,22 +53,28 @@ impl Cpu {
         self.halted = false;
     }
 
-    pub fn step(&mut self, bus: &mut MemoryBus) -> usize {
-        let instruction = instructions::fetch_decode(self, bus).expect("unexpected end of memory");
-        self.execute(bus, instruction) as usize
+    pub fn step(&mut self, mmu: &mut Mmu) -> Result<CpuStep, CpuError> {
+        // TODO: check for errors instead of panic
+        // TODO: check for breakpoints
+        let instruction = instructions::fetch_decode(self, mmu).expect("unexpected end of memory");
+        let cycles = self.execute(mmu, instruction);
+        Ok(CpuStep {
+            cycles,
+            breakpoint_hit: false,
+        })
     }
 
-    pub fn fetch(&mut self, bus: &MemoryBus) -> u8 {
+    pub fn fetch(&mut self, mmu: &Mmu) -> u8 {
         let pc = self.registers.pc().get();
-        let byte = bus.read_byte(pc);
+        let byte = mmu.read(pc);
         self.registers.pc().set(pc + 1);
         byte
     }
 
-    pub fn execute(&mut self, bus: &mut MemoryBus, instruction: Instruction) -> u8 {
+    pub fn execute(&mut self, mmu: &mut Mmu, instruction: Instruction) -> u8 {
         use instructions::Mnemonic::*;
 
-        let mut executer = execute::CpuInstructionExecuter::new(self, bus);
+        let mut executer = execute::CpuInstructionExecuter::new(self, mmu);
 
         match instruction.op {
             LD => executer.load(instruction.arg1, instruction.arg2),

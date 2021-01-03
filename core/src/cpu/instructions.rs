@@ -1,5 +1,5 @@
 use super::Cpu;
-use crate::mmu::MemoryBus;
+use crate::mmu::Mmu;
 
 #[derive(Clone)]
 pub enum Register8 {
@@ -151,7 +151,9 @@ impl InstructionArgument {
             InstructionArgument::Immediate8(val) => format!("${:02X}", val),
             InstructionArgument::Immediate16(val) => format!("${}", Self::format_address(*val)),
             InstructionArgument::Immediate8Indirect(val) => format!("[${:02X}]", val),
-            InstructionArgument::Immediate16Indirect(val) => format!("[${}]", Self::format_address(*val)),
+            InstructionArgument::Immediate16Indirect(val) => {
+                format!("[${}]", Self::format_address(*val))
+            }
         }
     }
 
@@ -264,7 +266,7 @@ impl Instruction {
         };
 
         let mut string = format!("{:>4}", op.to_uppercase());
-        
+
         if let Some(arg) = &self.arg1 {
             string.push(' ');
             string.push_str(&format!("{:>6}", arg.to_string()));
@@ -282,8 +284,8 @@ fn combine_bytes(ls: u8, ms: u8) -> u16 {
     ((ms as u16) << 8) | (ls as u16)
 }
 
-pub fn fetch_decode<'a>(cpu: &mut Cpu, bus: &MemoryBus) -> Option<Instruction> {
-    let mut next_byte = || cpu.fetch(&bus);
+pub fn fetch_decode<'a>(cpu: &mut Cpu, mmu: &Mmu) -> Option<Instruction> {
+    let mut next_byte = || cpu.fetch(&mmu);
     let byte = next_byte();
 
     // macro allows to write syntax similar to regular assembler for the system
