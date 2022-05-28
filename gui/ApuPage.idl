@@ -1,8 +1,0 @@
-namespace gbemu
-{
-    [default_interface]
-    runtimeclass ApuPage : Windows.UI.Xaml.Controls.Page
-    {
-        ApuPage();
-    }
-}

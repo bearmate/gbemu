@@ -1,8 +1,0 @@
-namespace gbemu
-{
-    [default_interface]
-    runtimeclass GpuPage : Windows.UI.Xaml.Controls.Page
-    {
-        GpuPage();
-    }
-}

@@ -1,8 +1,0 @@
-// FpsCounter.idl
-namespace gbemu
-{
-    runtimeclass FpsCounter : Windows.UI.Xaml.Data.INotifyPropertyChanged
-    {
-        Int32 Value;
-    }
-}

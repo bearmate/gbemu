@@ -1,8 +1,0 @@
-namespace gbemu
-{
-    [default_interface]
-    runtimeclass MemPage : Windows.UI.Xaml.Controls.Page
-    {
-        MemPage();
-    }
-}

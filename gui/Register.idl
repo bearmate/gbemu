@@ -1,9 +1,0 @@
-// Register.idl
-namespace gbemu
-{
-    runtimeclass Register : Windows.UI.Xaml.Data.INotifyPropertyChanged
-    {
-        String Name;
-        String Value;
-    }
-}
