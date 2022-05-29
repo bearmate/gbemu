@@ -6,12 +6,11 @@ impl MemoryBus {
     /// Takes 1 clock cycle
     pub async fn read(&self, _address: u16) -> u8 {
         clock::tick().await;
-        todo!()
+        0
     }
     /// Takes 1 clock cycle
     pub async fn write(&self, _address: u16, _byte: u8) {
         clock::tick().await;
-        todo!()
     }
 
     /// Takes 2 clock cycles

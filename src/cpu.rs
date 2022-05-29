@@ -1,6 +1,11 @@
 // use crate::MemoryBus;
 
-use std::{future::Future, pin::Pin, rc::Rc};
+use std::{
+    future::Future,
+    pin::Pin,
+    rc::Rc,
+    task::{Context, Poll},
+};
 
 use crate::MemoryBus;
 use instruction::Instruction;
@@ -19,11 +24,17 @@ pub enum CpuError {
     InvalidInstruction(u8),
 }
 
+pub enum CpuEvent {
+    None,
+    InstructionFinished,
+}
+
 pub type Result<T> = std::result::Result<T, CpuError>;
 
 pub struct Cpu {
     state: Rc<CpuState>,
     executor: Pin<Box<dyn Future<Output = Result<()>>>>,
+    instruction_finished: bool,
 }
 
 impl Cpu {
@@ -31,15 +42,30 @@ impl Cpu {
         let state = Rc::new(CpuState::default());
         let executor = Box::pin(Self::executor(state.clone(), bus));
 
-        Cpu { state, executor }
-    }
-
-    pub async fn run(&mut self) -> Result<()> {
-        self.executor.as_mut().await
+        Cpu {
+            state,
+            executor,
+            instruction_finished: false,
+        }
     }
 
     pub fn state(&self) -> &CpuState {
         &self.state
+    }
+
+    pub fn tick(&mut self) -> Result<CpuEvent> {
+        let mut cx = Context::from_waker(futures::task::noop_waker_ref());
+        match self.executor.as_mut().poll(&mut cx) {
+            Poll::Ready(Ok(_)) => panic!("Unexpected end of CPU execution"),
+            Poll::Ready(Err(err)) => Err(err),
+            Poll::Pending => {
+                if std::mem::take(&mut self.instruction_finished) {
+                    Ok(CpuEvent::InstructionFinished)
+                } else {
+                    Ok(CpuEvent::None)
+                }
+            }
+        }
     }
 
     async fn executor(cpu: Rc<CpuState>, bus: Rc<MemoryBus>) -> Result<()> {
@@ -76,6 +102,10 @@ pub struct CpuState {
 }
 
 impl CpuState {
+    pub fn enable_interrupts(&self, _enabled: bool) {
+        todo!()
+    }
+
     pub fn get<'a, R: RegName<'a>>(&'a self, reg: R) -> R::RegType {
         self.registers.get(reg)
     }
@@ -127,8 +157,18 @@ impl CpuState {
     pub fn incr_pc(&self, incr: u16) {
         self.registers.incr_pc(incr)
     }
-}
 
-pub enum CpuEvent {
-    None,
+    pub fn incr_sp(&self, incr: u16) {
+        self.registers.incr_sp(incr)
+    }
+    pub fn decr_sp(&self, decr: u16) {
+        self.registers.decr_sp(decr)
+    }
+
+    pub fn incr_hl(&self, incr: u16) {
+        self.registers.incr_hl(incr)
+    }
+    pub fn decr_hl(&self, decr: u16) {
+        self.registers.decr_hl(decr)
+    }
 }

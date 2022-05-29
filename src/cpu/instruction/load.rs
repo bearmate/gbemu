@@ -2,7 +2,7 @@
 
 use std::rc::Rc;
 
-use crate::MemoryBus;
+use crate::{clock, MemoryBus};
 
 use super::{CpuState, Reg16, Reg8};
 
@@ -26,12 +26,35 @@ pub enum Ld {
     RR_NN(Reg16, u16), // ld rr, nn
     NNI_SP(u16),       // ld (nnnn), SP
     SP_HL,             // ld SP, HL
-    HL_SPD(i8),        // ld HL, SP+dd
 }
 
 impl Ld {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        let hi = |offset: u8| 0xFF00 + offset as u16;
+
+        match self {
+            Ld::R_R(dst, src) => cpu.get(*dst).write(cpu.get(*src).read()),
+            Ld::R_N(dst, val) => cpu.get(*dst).write(*val),
+            Ld::R_HLI(dst) => cpu.get(*dst).write(bus.read(cpu.hl().read()).await),
+            Ld::HLI_R(src) => bus.write(cpu.hl().read(), cpu.get(*src).read()).await,
+            Ld::HLI_N(val) => bus.write(cpu.hl().read(), *val).await,
+            Ld::A_BCI => cpu.a().write(bus.read(cpu.bc().read()).await),
+            Ld::A_DEI => cpu.a().write(bus.read(cpu.de().read()).await),
+            Ld::A_NNI(addr) => cpu.a().write(bus.read(*addr).await),
+            Ld::BCI_A => bus.write(cpu.bc().read(), cpu.a().read()).await,
+            Ld::DEI_A => bus.write(cpu.de().read(), cpu.a().read()).await,
+            Ld::NNI_A(addr) => bus.write(*addr, cpu.a().read()).await,
+            Ld::A_HIN(offset) => cpu.a().write(bus.read(hi(*offset)).await),
+            Ld::HIN_A(offset) => bus.write(hi(*offset), cpu.a().read()).await,
+            Ld::A_HIC => cpu.a().write(bus.read(hi(cpu.c().read())).await),
+            Ld::HIC_A => bus.write(hi(cpu.c().read()), cpu.a().read()).await,
+            Ld::RR_NN(dst, val) => cpu.get(*dst).write(*val),
+            Ld::NNI_SP(addr) => bus.write_u16(*addr, cpu.sp().read()).await,
+            Ld::SP_HL => {
+                clock::tick().await;
+                cpu.sp().write(cpu.hl().read());
+            }
+        }
     }
 }
 
@@ -43,7 +66,16 @@ pub enum Ldd {
 
 impl Ldd {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        match self {
+            Ldd::HLI_A => {
+                bus.write(cpu.hl().read(), cpu.a().read()).await;
+                cpu.decr_hl(1);
+            }
+            Ldd::A_HLI => {
+                cpu.a().write(bus.read(cpu.hl().read()).await);
+                cpu.decr_hl(1);
+            }
+        }
     }
 }
 
@@ -55,7 +87,16 @@ pub enum Ldi {
 
 impl Ldi {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        match self {
+            Ldi::HLI_A => {
+                bus.write(cpu.hl().read(), cpu.a().read()).await;
+                cpu.incr_hl(1);
+            }
+            Ldi::A_HLI => {
+                cpu.a().write(bus.read(cpu.hl().read()).await);
+                cpu.incr_hl(1);
+            }
+        }
     }
 }
 
@@ -66,7 +107,13 @@ pub enum Push {
 
 impl Push {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        let &Push::RR(reg) = self;
+
+        // TODO: why does push take longer than pop?
+        clock::tick().await;
+
+        cpu.decr_sp(2);
+        bus.write_u16(cpu.sp().read(), cpu.get(reg).read()).await;
     }
 }
 
@@ -77,6 +124,9 @@ pub enum Pop {
 
 impl Pop {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        let &Pop::RR(reg) = self;
+
+        cpu.get(reg).write(bus.read_u16(cpu.sp().read()).await);
+        cpu.incr_sp(2);
     }
 }

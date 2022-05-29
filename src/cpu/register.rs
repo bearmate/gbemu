@@ -138,6 +138,24 @@ impl RegisterSet {
         self.pc.write(pc + incr);
     }
 
+    pub fn incr_sp(&self, incr: u16) {
+        let sp = self.sp.read();
+        self.sp.write(sp + incr);
+    }
+    pub fn decr_sp(&self, decr: u16) {
+        let sp = self.sp.read();
+        self.sp.write(sp - decr);
+    }
+
+    pub fn incr_hl(&self, incr: u16) {
+        let hl = self.hl().read();
+        self.hl().write(hl + incr);
+    }
+    pub fn decr_hl(&self, decr: u16) {
+        let hl = self.hl().read();
+        self.hl().write(hl - decr);
+    }
+
     pub fn flags(&self) -> FlagRegister {
         FlagRegister { reg: self.af.lo() }
     }

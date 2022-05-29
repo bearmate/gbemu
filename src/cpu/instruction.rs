@@ -24,6 +24,7 @@ pub enum Instruction {
     POP(Pop),
 
     // ALU instructions
+    LDHL(LdHl),
     ADD(Add),
     ADC(Adc),
     SUB(Sub),
@@ -323,7 +324,7 @@ impl Instruction {
             0xF5 => PUSH(Push::RR(AF)),                                    // push AF
             0xF6 => OR(Or::N(fetcher.fetch_u8().await)),                   // or nn
             0xF7 => RST(Rst::N(0x30)),                                     // rst 30H
-            0xF8 => LD(Ld::HL_SPD(fetcher.fetch_i8().await)),              // ld HL, SP+nn
+            0xF8 => LDHL(LdHl::HL_SPD(fetcher.fetch_i8().await)),          // ld HL, SP+nn
             0xF9 => LD(Ld::SP_HL),                                         // ld SP, HL
             0xFA => LD(Ld::A_NNI(fetcher.fetch_u16().await)),              // ld A, (nnnn)
             0xFB => EI(Ei::None),                                          // ei
@@ -393,6 +394,7 @@ impl Instruction {
             LDI(instruction) => instruction.execute(cpu, bus).await,
             PUSH(instruction) => instruction.execute(cpu, bus).await,
             POP(instruction) => instruction.execute(cpu, bus).await,
+            LDHL(instruction) => instruction.execute(cpu, bus).await,
             ADD(instruction) => instruction.execute(cpu, bus).await,
             ADC(instruction) => instruction.execute(cpu, bus).await,
             SUB(instruction) => instruction.execute(cpu, bus).await,

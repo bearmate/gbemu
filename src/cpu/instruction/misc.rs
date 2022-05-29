@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use crate::MemoryBus;
+use crate::{cpu::register::Flag, MemoryBus};
 
 use super::{CpuState, Reg8};
 
@@ -12,7 +12,16 @@ pub enum Swap {
 
 impl Swap {
     pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+        match self {
+            Swap::R(reg) => {
+                let reg = cpu.get(*reg);
+                reg.write(reg.read().rotate_left(4));
+            }
+            Swap::HLI => {
+                let val = bus.read(cpu.hl().read()).await;
+                bus.write(cpu.hl().read(), val.rotate_left(4)).await;
+            }
+        }
     }
 }
 
@@ -22,8 +31,8 @@ pub enum Daa {
 }
 
 impl Daa {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, _cpu: Rc<CpuState>, _bus: Rc<MemoryBus>) {
+        unimplemented!("DAA is not implemented yet")
     }
 }
 
@@ -33,8 +42,11 @@ pub enum Cpl {
 }
 
 impl Cpl {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, cpu: Rc<CpuState>, _: Rc<MemoryBus>) {
+        cpu.a().write(!cpu.a().read());
+
+        cpu.flags().set(Flag::H, true);
+        cpu.flags().set(Flag::N, true);
     }
 }
 
@@ -44,8 +56,10 @@ pub enum Ccf {
 }
 
 impl Ccf {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, cpu: Rc<CpuState>, _: Rc<MemoryBus>) {
+        cpu.flags().set(Flag::C, !cpu.flags().get(Flag::C));
+        cpu.flags().set(Flag::H, false);
+        cpu.flags().set(Flag::N, false);
     }
 }
 
@@ -55,8 +69,10 @@ pub enum Scf {
 }
 
 impl Scf {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, cpu: Rc<CpuState>, _: Rc<MemoryBus>) {
+        cpu.flags().set(Flag::C, true);
+        cpu.flags().set(Flag::H, false);
+        cpu.flags().set(Flag::N, false);
     }
 }
 
@@ -66,9 +82,7 @@ pub enum Nop {
 }
 
 impl Nop {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
-    }
+    pub async fn execute(&self, _: Rc<CpuState>, _: Rc<MemoryBus>) {}
 }
 
 #[derive(Debug)]
@@ -77,8 +91,8 @@ pub enum Halt {
 }
 
 impl Halt {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, _cpu: Rc<CpuState>, _bus: Rc<MemoryBus>) {
+        unimplemented!("HALT not implemented yet")
     }
 }
 
@@ -88,8 +102,8 @@ pub enum Stop {
 }
 
 impl Stop {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, _cpu: Rc<CpuState>, _bus: Rc<MemoryBus>) {
+        unimplemented!("STOP not implemented yet")
     }
 }
 
@@ -99,8 +113,8 @@ pub enum Di {
 }
 
 impl Di {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, cpu: Rc<CpuState>, _: Rc<MemoryBus>) {
+        cpu.enable_interrupts(false);
     }
 }
 
@@ -110,7 +124,7 @@ pub enum Ei {
 }
 
 impl Ei {
-    pub async fn execute(&self, cpu: Rc<CpuState>, bus: Rc<MemoryBus>) {
-        todo!()
+    pub async fn execute(&self, cpu: Rc<CpuState>, _: Rc<MemoryBus>) {
+        cpu.enable_interrupts(true);
     }
 }
